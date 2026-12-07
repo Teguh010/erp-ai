@@ -441,10 +441,40 @@ describe('ProductionService', () => {
         };
 
         prisma.productionOrder.findUnique.mockResolvedValue(order);
+        prisma.product.findUnique
+          .mockResolvedValueOnce({
+            id: 'finished-product-1',
+            name: 'Finished',
+            category: { name: 'Barang Jadi' },
+            bom: {
+              items: [
+                {
+                  materialId: 'mat-1',
+                  quantity: 2,
+                  material: {
+                    id: 'mat-1',
+                    name: 'Bahan',
+                    purchasePrice: 100,
+                    category: { name: 'Bahan Baku' },
+                    bom: null,
+                  },
+                },
+              ],
+            },
+          })
+          .mockResolvedValueOnce({
+            id: 'finished-product-1',
+            category: { name: 'Barang Jadi' },
+          });
+        prisma.packagingReport.findMany.mockResolvedValue([]);
         prisma.productionOrder.update.mockResolvedValue({
           ...order,
           status: 'COMPLETED',
           completedDate: new Date(),
+          materialCost: 10000,
+          laborCost: 0,
+          hppUnit: 200,
+          hppTotal: 10000,
         });
 
         const result = await service.completeProduction(

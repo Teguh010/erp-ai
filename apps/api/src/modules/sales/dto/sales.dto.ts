@@ -9,7 +9,7 @@ import {
   ValidateIf,
 } from 'class-validator';
 import { Type, Transform } from 'class-transformer';
-import { SalesOrderStatus } from '@prisma/client';
+import { InvoiceStatus, SalesOrderStatus } from '@prisma/client';
 
 export class CreateSalesOrderItemDto {
   @IsString()
@@ -96,4 +96,68 @@ export class CreateCustomerDto {
   @IsOptional()
   @IsString()
   phone?: string;
+}
+
+export class CreateInvoiceItemDto {
+  @IsString()
+  productId: string;
+
+  @IsNumber()
+  quantity: number;
+
+  @IsNumber()
+  unitPrice: number;
+}
+
+export class CreateInvoiceDto {
+  @IsString()
+  customerId: string;
+
+  @IsDateString()
+  date: string;
+
+  @IsOptional()
+  @IsString()
+  salesOrderId?: string;
+
+  @IsOptional()
+  @IsEnum(InvoiceStatus)
+  status?: InvoiceStatus;
+
+  @IsOptional()
+  @IsString()
+  notes?: string;
+
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CreateInvoiceItemDto)
+  items: CreateInvoiceItemDto[];
+}
+
+export class UpdateInvoiceDto {
+  @IsOptional()
+  @IsDateString()
+  date?: string;
+
+  @IsOptional()
+  @IsString()
+  customerId?: string;
+
+  @IsOptional()
+  @IsString()
+  salesOrderId?: string;
+
+  @IsOptional()
+  @IsEnum(InvoiceStatus)
+  status?: InvoiceStatus;
+
+  @IsOptional()
+  @IsString()
+  notes?: string;
+
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CreateInvoiceItemDto)
+  items?: CreateInvoiceItemDto[];
 }

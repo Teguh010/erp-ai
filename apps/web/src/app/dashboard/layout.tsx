@@ -22,7 +22,18 @@ interface NavItem {
   name: string;
   href: string;
   icon: ReactNode;
-  children?: { name: string; href: string }[];
+  children?: { name: string; href: string; roles?: string[] }[];
+  roles?: string[];
+}
+
+function canAccessNavItem(item: NavItem, role?: string): boolean {
+  if (item.roles && (!role || !item.roles.includes(role))) return false;
+  return true;
+}
+
+function canAccessNavChild(child: { roles?: string[] }, role?: string): boolean {
+  if (child.roles && (!role || !child.roles.includes(role))) return false;
+  return true;
 }
 
 const navigation: NavItem[] = [
@@ -33,6 +44,10 @@ const navigation: NavItem[] = [
     icon: <Package className="w-5 h-5" />,
     children: [
       { name: 'Produk jadi', href: '/dashboard/inventory/products/finished' },
+      {
+        name: 'Setengah jadi',
+        href: '/dashboard/inventory/products/semi-finished',
+      },
       { name: 'Bahan & kemasan', href: '/dashboard/inventory/products/materials' },
       { name: 'Warehouses', href: '/dashboard/inventory/warehouses' },
       { name: 'Stok produk jadi', href: '/dashboard/inventory/stock/finished' },
@@ -48,6 +63,7 @@ const navigation: NavItem[] = [
       { name: 'Orders', href: '/dashboard/production/orders' },
       { name: 'BOM', href: '/dashboard/production/bom' },
       { name: 'Laporan Packaging', href: '/dashboard/production/packaging' },
+      { name: 'HPP harian', href: '/dashboard/production/hpp-daily' },
     ],
   },
   {
@@ -66,6 +82,11 @@ const navigation: NavItem[] = [
     children: [
       { name: 'Orders', href: '/dashboard/sales' },
       { name: 'Customers', href: '/dashboard/sales/customers' },
+      {
+        name: 'Invoice',
+        href: '/dashboard/sales/invoices',
+        roles: ['SUPER_ADMIN'],
+      },
     ],
   },
   { name: 'AI Assistant', href: '/dashboard/ai', icon: <Bot className="w-5 h-5" /> },
@@ -146,7 +167,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         </div>
 
         <nav className="p-4 space-y-1 overflow-y-auto h-[calc(100vh-8rem)]">
-          {navigation.map((item) => (
+          {navigation.filter((item) => canAccessNavItem(item, user?.role)).map((item) => (
             <div key={item.name}>
               {item.children ? (
                 <>
@@ -172,7 +193,9 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                   </button>
                   {expandedItems.includes(item.name) && (
                     <div className="mt-1 ml-8 space-y-1">
-                      {item.children.map((child) => (
+                      {item.children
+                        .filter((child) => canAccessNavChild(child, user?.role))
+                        .map((child) => (
                         <Link
                           key={child.href}
                           href={child.href}

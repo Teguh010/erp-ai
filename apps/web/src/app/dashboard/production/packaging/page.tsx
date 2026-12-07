@@ -34,7 +34,7 @@ export default function PackagingReportPage() {
     hasilPackaging: '',
   });
 
-  /** HPP = hasil packaging ÷ (tenaga perempuan + tenaga laki-laki) */
+  /** Hasil per tenaga = hasil packaging ÷ (tenaga perempuan + tenaga laki-laki) */
   const computedHpp = useMemo(() => {
     const hasil = formData.hasilPackaging ? parseInt(formData.hasilPackaging, 10) : 0;
     const p = formData.tenagaPerempuan ? parseInt(formData.tenagaPerempuan, 10) : 0;
@@ -131,7 +131,8 @@ export default function PackagingReportPage() {
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Laporan Packaging</h1>
           <p className="text-gray-500">
-            HPP dihitung otomatis: hasil packaging ÷ (tenaga perempuan + tenaga laki-laki)
+            Hasil per tenaga dihitung otomatis: hasil packaging ÷ (tenaga perempuan +
+            tenaga laki-laki). Bukan HPP rupiah — lihat menu HPP harian untuk harga pokok.
           </p>
         </div>
         <Button onClick={() => openModal()}>
@@ -177,7 +178,7 @@ export default function PackagingReportPage() {
                   <TableHead className="text-right">Tenaga (P)</TableHead>
                   <TableHead className="text-right">Tenaga (L)</TableHead>
                   <TableHead className="text-right">Hasil Packaging</TableHead>
-                  <TableHead className="text-right">HPP</TableHead>
+                  <TableHead className="text-right">Hasil / tenaga</TableHead>
                   <TableHead className="text-right">Aksi</TableHead>
                 </TableRow>
               </TableHeader>
@@ -196,7 +197,9 @@ export default function PackagingReportPage() {
                       {report.hasilPackaging?.toLocaleString()}
                     </TableCell>
                     <TableCell className="text-right">
-                      {formatCurrency(report.hpp ?? 0)}
+                      {(report.hpp ?? 0).toLocaleString('id-ID', {
+                        maximumFractionDigits: 2,
+                      })}
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2">
@@ -300,15 +303,10 @@ export default function PackagingReportPage() {
             />
             <div className="space-y-1.5">
               <label className="text-sm font-medium text-gray-700">
-                HPP (Rp)
+                Hasil per tenaga
               </label>
               <div className="flex h-10 w-full items-center rounded-md border border-gray-200 bg-gray-50 px-3 text-sm text-gray-900">
-                {new Intl.NumberFormat('id-ID', {
-                  style: 'currency',
-                  currency: 'IDR',
-                  minimumFractionDigits: 0,
-                  maximumFractionDigits: 2,
-                }).format(computedHpp)}
+                {computedHpp.toLocaleString('id-ID', { maximumFractionDigits: 2 })}
               </div>
               <p className="text-xs text-gray-500">
                 Hasil ÷ (tenaga P + tenaga L)

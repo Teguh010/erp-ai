@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
-import { formatDate, formatDateTime } from '@/lib/utils';
+import { formatCurrency, formatDate, formatDateTime } from '@/lib/utils';
 import {
   Card,
   CardHeader,
@@ -126,7 +126,7 @@ export default function ProductionOrdersPage() {
 
   const getStatusBadge = (status: string) => {
     const variants: Record<string, 'default' | 'info' | 'warning' | 'success' | 'danger'> = {
-      PLANNED: 'info',
+      PENDING: 'info',
       IN_PROGRESS: 'warning',
       COMPLETED: 'success',
       CANCELLED: 'danger',
@@ -161,6 +161,7 @@ export default function ProductionOrdersPage() {
                   <TableHead>Product</TableHead>
                   <TableHead className="text-right">Quantity</TableHead>
                   <TableHead>Status</TableHead>
+                  <TableHead className="text-right">HPP aktual</TableHead>
                   <TableHead>Planned Start</TableHead>
                   <TableHead>Planned End</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
@@ -169,10 +170,19 @@ export default function ProductionOrdersPage() {
               <TableBody>
                 {orders.map((order: any) => (
                   <TableRow key={order.id}>
-                    <TableCell className="font-mono text-sm">{order.orderNumber}</TableCell>
-                    <TableCell className="font-medium">{order.product?.name}</TableCell>
+                    <TableCell className="font-mono text-sm">
+                      {order.id.slice(0, 8).toUpperCase()}
+                    </TableCell>
+                    <TableCell className="font-medium">
+                      {order.bom?.product?.name ?? order.product?.name ?? '—'}
+                    </TableCell>
                     <TableCell className="text-right">{order.quantity}</TableCell>
                     <TableCell>{getStatusBadge(order.status)}</TableCell>
+                    <TableCell className="text-right">
+                      {order.status === 'COMPLETED' && order.hppUnit > 0
+                        ? formatCurrency(order.hppUnit)
+                        : '—'}
+                    </TableCell>
                     <TableCell>
                       {order.plannedStartDate ? formatDate(order.plannedStartDate) : '-'}
                     </TableCell>
@@ -191,7 +201,7 @@ export default function ProductionOrdersPage() {
                         >
                           <Eye className="w-4 h-4" />
                         </Button>
-                        {order.status === 'PLANNED' && (
+                        {order.status === 'PENDING' && (
                           <Button
                             variant="ghost"
                             size="sm"
@@ -217,7 +227,7 @@ export default function ProductionOrdersPage() {
                 ))}
                 {orders.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={7} className="text-center text-gray-500 py-8">
+                    <TableCell colSpan={8} className="text-center text-gray-500 py-8">
                       No production orders found
                     </TableCell>
                   </TableRow>
@@ -297,7 +307,9 @@ export default function ProductionOrdersPage() {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <p className="text-sm text-gray-500">Product</p>
-                <p className="font-medium">{selectedOrder.product?.name}</p>
+                <p className="font-medium">
+                  {selectedOrder.bom?.product?.name ?? selectedOrder.product?.name}
+                </p>
               </div>
               <div>
                 <p className="text-sm text-gray-500">Quantity</p>
@@ -311,6 +323,26 @@ export default function ProductionOrdersPage() {
                 <p className="text-sm text-gray-500">Created</p>
                 <p className="font-medium">{formatDateTime(selectedOrder.createdAt)}</p>
               </div>
+              {selectedOrder.status === 'COMPLETED' && (
+                <>
+                  <div>
+                    <p className="text-sm text-gray-500">HPP / unit</p>
+                    <p className="font-medium">
+                      {selectedOrder.hppUnit > 0
+                        ? formatCurrency(selectedOrder.hppUnit)
+                        : '—'}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-500">Total HPP order</p>
+                    <p className="font-medium">
+                      {selectedOrder.hppTotal > 0
+                        ? formatCurrency(selectedOrder.hppTotal)
+                        : '—'}
+                    </p>
+                  </div>
+                </>
+              )}
             </div>
             {selectedOrder.notes && (
               <div>

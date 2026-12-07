@@ -28,6 +28,10 @@ async function main() {
     },
     { name: 'ANALYST', permissions: { reports: true, ai: true } },
     { name: 'USER', permissions: { read: true } },
+    {
+      name: 'SUPER_ADMIN',
+      permissions: { all: true, invoices: true },
+    },
   ];
 
   console.log('Creating roles...');
@@ -47,6 +51,9 @@ async function main() {
   const productionRole = await prisma.role.findUnique({
     where: { name: 'PRODUCTION_MANAGER' },
   });
+  const superAdminRole = await prisma.role.findUnique({
+    where: { name: 'SUPER_ADMIN' },
+  });
 
   const users = [
     { email: 'admin@erp.com', fullName: 'System Admin', roleId: adminRole!.id },
@@ -59,6 +66,11 @@ async function main() {
       email: 'production@erp.com',
       fullName: 'Production Manager',
       roleId: productionRole!.id,
+    },
+    {
+      email: 'superadmin@erp.com',
+      fullName: 'Super Admin',
+      roleId: superAdminRole!.id,
     },
   ];
 
@@ -121,6 +133,7 @@ async function main() {
   // ==================== CATEGORIES ====================
   const categoryNames = [
     'Barang Jadi',
+    'Barang Setengah Jadi',
     'Bahan Baku',
     'Bahan Tambahan',
     'Kemasan',
@@ -155,6 +168,16 @@ async function main() {
     { name: 'Kardus Box', category: 'Kemasan', unit: 'Pcs', purchasePrice: 4500 },
   ];
 
+  const semiFinishedRows = [
+    {
+      name: 'Krupuk Mentah',
+      categoryId: categoryMap['Barang Setengah Jadi'],
+      unitId: unitMap['Karton'],
+      purchasePrice: 0,
+      salePrice: null as number | null,
+    },
+  ];
+
   const finishedRows = [
     {
       name: 'Sambel Bawang',
@@ -186,6 +209,12 @@ async function main() {
     materialMap[row.name] = p.id;
   }
 
+  const semiMap: Record<string, string> = {};
+  for (const row of semiFinishedRows) {
+    const p = await prisma.product.create({ data: row });
+    semiMap[row.name] = p.id;
+  }
+
   const productMap: Record<string, string> = {};
   for (const row of finishedRows) {
     const p = await prisma.product.create({ data: row });
@@ -202,6 +231,11 @@ async function main() {
     for (const productId of Object.values(materialMap)) {
       await prisma.stock.create({
         data: { productId, warehouseId: gudangJadi, quantity: qtyRaw, reservedQty: 0 },
+      });
+    }
+    for (const productId of Object.values(semiMap)) {
+      await prisma.stock.create({
+        data: { productId, warehouseId: gudangJadi, quantity: 20, reservedQty: 0 },
       });
     }
     for (const productId of Object.values(productMap)) {
@@ -232,13 +266,25 @@ async function main() {
 
   await prisma.billOfMaterials.create({
     data: {
-      productId: productMap['Krupuk Tempe']!,
+      productId: semiMap['Krupuk Mentah']!,
       items: {
         create: [
           { materialId: materialMap['Tempe']!, quantity: 12 },
           { materialId: materialMap['Tepung Terigu']!, quantity: 6 },
           { materialId: materialMap['Minyak Goreng']!, quantity: 10 },
           { materialId: materialMap['Garam']!, quantity: 1 },
+        ],
+      },
+    },
+  });
+
+  await prisma.billOfMaterials.create({
+    data: {
+      productId: productMap['Krupuk Tempe']!,
+      items: {
+        create: [
+          { materialId: semiMap['Krupuk Mentah']!, quantity: 1 },
+          { materialId: materialMap['Minyak Goreng']!, quantity: 3 },
           { materialId: materialMap['Kardus Box']!, quantity: 25 },
         ],
       },
@@ -317,8 +363,9 @@ async function main() {
   console.log('   Admin: admin@erp.com / password123');
   console.log('   Gudang: warehouse@erp.com / password123');
   console.log('   Produksi: production@erp.com / password123');
+  console.log('   Super Admin: superadmin@erp.com / password123');
   console.log('');
-  console.log('📦 Barang jadi: Sambel Bawang, Krupuk Tempe · Bahan/kemasan: tepung, kecap, cabe, dll. · BOM terisi');
+  console.log('📦 Barang jadi + Krupuk Mentah (setengah jadi) · BOM terisi · Invoice hanya Super Admin');
   console.log('');
 }
 

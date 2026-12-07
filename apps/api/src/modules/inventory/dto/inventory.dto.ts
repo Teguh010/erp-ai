@@ -146,6 +146,12 @@ export class StockQueryDto {
   @Transform(({ value }) => value === true || value === 'true' || value === '1')
   @IsBoolean()
   finishedGoodsOnly?: boolean;
+
+  /** Hanya kategori Barang Setengah Jadi (mis. krupuk mentah). */
+  @IsOptional()
+  @Transform(({ value }) => value === true || value === 'true' || value === '1')
+  @IsBoolean()
+  semiFinishedGoodsOnly?: boolean;
 }
 
 export class LowStockQueryDto {

@@ -142,6 +142,7 @@ export class InventoryService {
       cursor,
       procurementItemsOnly,
       finishedGoodsOnly,
+      semiFinishedGoodsOnly,
     } = query;
 
     if (cursor) {
@@ -151,13 +152,15 @@ export class InventoryService {
         search,
         procurementItemsOnly,
         finishedGoodsOnly,
+        semiFinishedGoodsOnly,
       );
     }
 
     const skip = (page - 1) * limit;
     const pFlag = procurementItemsOnly ? '1' : '0';
     const fFlag = finishedGoodsOnly ? '1' : '0';
-    const cacheKey = `${CachePrefix.PRODUCTS_LIST}${page}:${limit}:${search || ''}:proc=${pFlag}:fin=${fFlag}`;
+    const sFlag = semiFinishedGoodsOnly ? '1' : '0';
+    const cacheKey = `${CachePrefix.PRODUCTS_LIST}${page}:${limit}:${search || ''}:proc=${pFlag}:fin=${fFlag}:semi=${sFlag}`;
 
     return this.cache.getOrSet(
       cacheKey,
@@ -166,6 +169,7 @@ export class InventoryService {
           search,
           procurementItemsOnly,
           finishedGoodsOnly,
+          semiFinishedGoodsOnly,
         );
 
         const [products, total] = await Promise.all([
@@ -208,11 +212,13 @@ export class InventoryService {
     search?: string,
     procurementItemsOnly?: boolean,
     finishedGoodsOnly?: boolean,
+    semiFinishedGoodsOnly?: boolean,
   ) {
     const where = this.buildProductListWhere(
       search,
       procurementItemsOnly,
       finishedGoodsOnly,
+      semiFinishedGoodsOnly,
     );
     const cursorQuery = CursorPagination.buildCursorQuery<{ id: string }>(cursor);
 
@@ -244,8 +250,14 @@ export class InventoryService {
     search?: string,
     procurementItemsOnly?: boolean,
     finishedGoodsOnly?: boolean,
+    semiFinishedGoodsOnly?: boolean,
   ): Prisma.ProductWhereInput {
-    if (procurementItemsOnly && finishedGoodsOnly) {
+    const categoryFlags = [
+      procurementItemsOnly,
+      finishedGoodsOnly,
+      semiFinishedGoodsOnly,
+    ].filter(Boolean).length;
+    if (categoryFlags > 1) {
       return { id: { in: [] } };
     }
     const parts: Prisma.ProductWhereInput[] = [];
@@ -259,6 +271,9 @@ export class InventoryService {
     }
     if (finishedGoodsOnly) {
       parts.push({ category: { name: 'Barang Jadi' } });
+    }
+    if (semiFinishedGoodsOnly) {
+      parts.push({ category: { name: 'Barang Setengah Jadi' } });
     }
     if (parts.length === 0) return {};
     if (parts.length === 1) return parts[0]!;
@@ -315,10 +330,16 @@ export class InventoryService {
       limit = 20,
       procurementItemsOnly,
       finishedGoodsOnly,
+      semiFinishedGoodsOnly,
       search,
     } = query;
 
-    if (procurementItemsOnly && finishedGoodsOnly) {
+    const stockCategoryFlags = [
+      procurementItemsOnly,
+      finishedGoodsOnly,
+      semiFinishedGoodsOnly,
+    ].filter(Boolean).length;
+    if (stockCategoryFlags > 1) {
       return {
         data: [],
         meta: {
@@ -348,6 +369,11 @@ export class InventoryService {
     if (finishedGoodsOnly) {
       conditions.push({
         product: { category: { name: 'Barang Jadi' } },
+      });
+    }
+    if (semiFinishedGoodsOnly) {
+      conditions.push({
+        product: { category: { name: 'Barang Setengah Jadi' } },
       });
     }
 

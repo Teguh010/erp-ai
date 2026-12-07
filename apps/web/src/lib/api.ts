@@ -116,6 +116,7 @@ class ApiClient {
     page?: number;
     procurementItemsOnly?: boolean;
     finishedGoodsOnly?: boolean;
+    semiFinishedGoodsOnly?: boolean;
   }) {
     const response = await this.client.get('/inventory/products', { params });
     return response.data;
@@ -162,6 +163,7 @@ class ApiClient {
     page?: number;
     procurementItemsOnly?: boolean;
     finishedGoodsOnly?: boolean;
+    semiFinishedGoodsOnly?: boolean;
   }) {
     const response = await this.client.get('/inventory/stock', { params });
     return response.data;
@@ -230,6 +232,48 @@ class ApiClient {
     }
   ) {
     const response = await this.client.patch(`/sales/orders/${id}/status`, data);
+    return response.data;
+  }
+
+  async getInvoices() {
+    const response = await this.client.get('/sales/invoices');
+    return response.data;
+  }
+
+  async getInvoice(id: string) {
+    const response = await this.client.get(`/sales/invoices/${id}`);
+    return response.data;
+  }
+
+  async createInvoice(data: {
+    customerId: string;
+    date: string;
+    salesOrderId?: string;
+    status?: 'DRAFT' | 'ISSUED' | 'PAID' | 'CANCELLED';
+    notes?: string;
+    items: { productId: string; quantity: number; unitPrice: number }[];
+  }) {
+    const response = await this.client.post('/sales/invoices', data);
+    return response.data;
+  }
+
+  async updateInvoice(
+    id: string,
+    data: Partial<{
+      customerId: string;
+      date: string;
+      salesOrderId: string;
+      status: 'DRAFT' | 'ISSUED' | 'PAID' | 'CANCELLED';
+      notes: string;
+      items: { productId: string; quantity: number; unitPrice: number }[];
+    }>,
+  ) {
+    const response = await this.client.put(`/sales/invoices/${id}`, data);
+    return response.data;
+  }
+
+  async deleteInvoice(id: string) {
+    const response = await this.client.delete(`/sales/invoices/${id}`);
     return response.data;
   }
 
@@ -314,6 +358,16 @@ class ApiClient {
 
   async completeProduction(id: string, warehouseId: string) {
     const response = await this.client.post(`/production/orders/${id}/complete`, { warehouseId });
+    return response.data;
+  }
+
+  async getProductHpp(productId: string) {
+    const response = await this.client.get(`/production/products/${productId}/hpp`);
+    return response.data;
+  }
+
+  async getDailyHpp(params?: { from?: string; to?: string; productId?: string }) {
+    const response = await this.client.get('/production/hpp/daily', { params });
     return response.data;
   }
 

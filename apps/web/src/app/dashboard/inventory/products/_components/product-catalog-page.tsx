@@ -22,9 +22,10 @@ import {
 import { Plus, Search, Edit, Trash2 } from 'lucide-react';
 
 const FINISHED_CATEGORY_NAME = 'Barang Jadi';
+const SEMI_FINISHED_CATEGORY_NAME = 'Barang Setengah Jadi';
 const MATERIAL_CATEGORY_NAMES = ['Bahan Baku', 'Bahan Tambahan', 'Kemasan'] as const;
 
-export type ProductCatalogVariant = 'finished' | 'materials';
+export type ProductCatalogVariant = 'finished' | 'materials' | 'semi-finished';
 
 export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant }) {
   const queryClient = useQueryClient();
@@ -38,6 +39,7 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
     purchasePrice: '',
     salePrice: '',
   });
+  const [hppProductId, setHppProductId] = useState<string | null>(null);
 
   const listParams = useMemo(
     () => ({
@@ -45,7 +47,9 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
       search: search.trim() ? search.trim() : undefined,
       ...(variant === 'finished'
         ? { finishedGoodsOnly: true as const }
-        : { procurementItemsOnly: true as const }),
+        : variant === 'semi-finished'
+          ? { semiFinishedGoodsOnly: true as const }
+          : { procurementItemsOnly: true as const }),
     }),
     [search, variant],
   );
@@ -71,9 +75,19 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
   const categories = categoriesData?.data || [];
   const units = unitsData?.data || [];
 
+  const { data: hppData, isLoading: hppLoading } = useQuery({
+    queryKey: ['productHpp', hppProductId],
+    queryFn: () => api.getProductHpp(hppProductId!),
+    enabled: !!hppProductId,
+  });
+  const hpp = hppData?.data?.data ?? hppData?.data ?? hppData;
+
   const categoryOptions = useMemo(() => {
     if (variant === 'finished') {
       return categories.filter((c: any) => c.name === FINISHED_CATEGORY_NAME);
+    }
+    if (variant === 'semi-finished') {
+      return categories.filter((c: any) => c.name === SEMI_FINISHED_CATEGORY_NAME);
     }
     return categories.filter((c: any) =>
       MATERIAL_CATEGORY_NAMES.includes(c.name as (typeof MATERIAL_CATEGORY_NAMES)[number]),
@@ -88,12 +102,25 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
     return [...categoryOptions, cur];
   }, [editingProduct, categoryOptions, categories]);
 
-  const title = variant === 'finished' ? 'Produk jadi' : 'Bahan & kemasan';
+  const title =
+    variant === 'finished'
+      ? 'Produk jadi'
+      : variant === 'semi-finished'
+        ? 'Barang setengah jadi'
+        : 'Bahan & kemasan';
   const subtitle =
     variant === 'finished'
       ? 'Katalog barang jual (kategori Barang Jadi)'
-      : 'Bahan baku, tambahan, dan kemasan untuk produksi dan pembelian';
-  const addLabel = variant === 'finished' ? 'Tambah produk jadi' : 'Tambah bahan / kemasan';
+      : variant === 'semi-finished'
+        ? 'Setengah jadi (mis. krupuk mentah) — HPP dari resep BOM'
+        : 'Bahan baku, tambahan, dan kemasan untuk produksi dan pembelian';
+  const addLabel =
+    variant === 'finished'
+      ? 'Tambah produk jadi'
+      : variant === 'semi-finished'
+        ? 'Tambah setengah jadi'
+        : 'Tambah bahan / kemasan';
+  const showHpp = variant === 'finished' || variant === 'semi-finished';
 
   const createMutation = useMutation({
     mutationFn: (data: any) => api.createProduct(data),
@@ -150,8 +177,12 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
     e.preventDefault();
     const data = {
       ...formData,
-      purchasePrice: parseFloat(formData.purchasePrice),
-      salePrice: parseFloat(formData.salePrice) || undefined,
+      purchasePrice:
+        variant === 'semi-finished' ? 0 : parseFloat(formData.purchasePrice),
+      salePrice:
+        variant === 'semi-finished'
+          ? undefined
+          : parseFloat(formData.salePrice) || undefined,
     };
 
     if (editingProduct) {
@@ -177,7 +208,12 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
       {!editingProduct && categoryOptions.length === 0 && (
         <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3">
           Belum ada kategori yang sesuai di master data. Pastikan seed atau kategori (
-          {variant === 'finished' ? FINISHED_CATEGORY_NAME : MATERIAL_CATEGORY_NAMES.join(', ')}) sudah
+          {variant === 'finished'
+            ? FINISHED_CATEGORY_NAME
+            : variant === 'semi-finished'
+              ? SEMI_FINISHED_CATEGORY_NAME
+              : MATERIAL_CATEGORY_NAMES.join(', ')}
+          ) sudah
           ada.
         </p>
       )}
@@ -209,7 +245,8 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
                   <TableHead>Kategori</TableHead>
                   <TableHead>Satuan</TableHead>
                   <TableHead>Harga beli</TableHead>
-                  <TableHead>Harga jual</TableHead>
+                  {variant !== 'semi-finished' && <TableHead>Harga jual</TableHead>}
+                  {showHpp && <TableHead>HPP / satuan</TableHead>}
                   <TableHead className="text-right">Aksi</TableHead>
                 </TableRow>
               </TableHeader>
@@ -219,8 +256,25 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
                     <TableCell className="font-medium">{product.name}</TableCell>
                     <TableCell>{product.category?.name || '-'}</TableCell>
                     <TableCell>{product.unit?.name || '-'}</TableCell>
-                    <TableCell>{formatCurrency(product.purchasePrice ?? 0)}</TableCell>
-                    <TableCell>{formatCurrency(product.salePrice ?? 0)}</TableCell>
+                    <TableCell>
+                      {variant === 'semi-finished'
+                        ? '—'
+                        : formatCurrency(product.purchasePrice ?? 0)}
+                    </TableCell>
+                    {variant !== 'semi-finished' && (
+                      <TableCell>{formatCurrency(product.salePrice ?? 0)}</TableCell>
+                    )}
+                    {showHpp && (
+                      <TableCell>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setHppProductId(product.id)}
+                        >
+                          Lihat HPP
+                        </Button>
+                      </TableCell>
+                    )}
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-2">
                         <Button variant="ghost" size="sm" onClick={() => openModal(product)}>
@@ -243,7 +297,7 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
                 ))}
                 {products.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center text-gray-500 py-8">
+                    <TableCell colSpan={showHpp ? 7 : 6} className="text-center text-gray-500 py-8">
                       Tidak ada data
                     </TableCell>
                   </TableRow>
@@ -284,19 +338,28 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
             />
           </div>
           <div className="grid grid-cols-2 gap-4">
-            <Input
-              label="Harga beli"
-              type="number"
-              value={formData.purchasePrice}
-              onChange={(e) => setFormData({ ...formData, purchasePrice: e.target.value })}
-              required
-            />
-            <Input
-              label="Harga jual"
-              type="number"
-              value={formData.salePrice}
-              onChange={(e) => setFormData({ ...formData, salePrice: e.target.value })}
-            />
+            {variant !== 'semi-finished' && (
+              <Input
+                label="Harga beli"
+                type="number"
+                value={formData.purchasePrice}
+                onChange={(e) => setFormData({ ...formData, purchasePrice: e.target.value })}
+                required
+              />
+            )}
+            {variant === 'semi-finished' && (
+              <p className="col-span-2 text-sm text-gray-500">
+                HPP dihitung dari BOM. Harga beli master tidak dipakai untuk setengah jadi.
+              </p>
+            )}
+            {variant !== 'semi-finished' && (
+              <Input
+                label="Harga jual"
+                type="number"
+                value={formData.salePrice}
+                onChange={(e) => setFormData({ ...formData, salePrice: e.target.value })}
+              />
+            )}
           </div>
           <div className="flex justify-end gap-3 pt-4">
             <Button type="button" variant="outline" onClick={closeModal}>
@@ -311,6 +374,76 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
           </div>
         </form>
       </Modal>
+
+      <Modal
+        isOpen={!!hppProductId}
+        onClose={() => setHppProductId(null)}
+        title="Rincian HPP"
+        size="lg"
+      >
+        {hppLoading ? (
+          <HppLoadingSpinner />
+        ) : hpp?.unitCost != null ? (
+          <div className="space-y-4">
+            <p className="text-sm text-gray-600">
+              <span className="font-medium">{hpp.productName}</span> — HPP standar:{' '}
+              <span className="font-semibold text-gray-900">
+                {formatCurrency(hpp.unitCost)}
+              </span>
+              / satuan
+            </p>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Bahan</TableHead>
+                  <TableHead className="text-right">Qty</TableHead>
+                  <TableHead className="text-right">Harga</TableHead>
+                  <TableHead className="text-right">Subtotal</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {(hpp.lines || []).map((line: any) => (
+                  <TableRow key={line.materialId}>
+                    <TableCell>
+                      {line.materialName}
+                      {line.priceSource === 'bom_standard' && (
+                        <span className="text-xs text-blue-600 ml-1">(dari BOM)</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right">{line.quantity}</TableCell>
+                    <TableCell className="text-right">{formatCurrency(line.unitPrice)}</TableCell>
+                    <TableCell className="text-right">{formatCurrency(line.subtotal)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            {hpp.laborUnitCost > 0 && (
+              <p className="text-sm">
+                Tenaga (per satuan): {formatCurrency(hpp.laborUnitCost)}
+              </p>
+            )}
+            {(hpp.warnings || []).length > 0 && (
+              <ul className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-3 list-disc pl-5">
+                {hpp.warnings.map((w: string, i: number) => (
+                  <li key={i}>{w}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ) : (
+          <p className="text-sm text-red-600">
+            Tidak bisa memuat HPP. Pastikan produk punya BOM lengkap.
+          </p>
+        )}
+      </Modal>
+    </div>
+  );
+}
+
+function HppLoadingSpinner() {
+  return (
+    <div className="flex justify-center py-8">
+      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
     </div>
   );
 }

@@ -25,6 +25,13 @@ import {
   SupplierNotFoundException,
   PurchaseOrderNotFoundException,
 } from '../../common/exceptions';
+import {
+  computeOrderMaterialCosts,
+  computeProductStandardHpp,
+  FINISHED_GOODS_CATEGORY,
+  laborUnitCostForDate,
+} from './hpp.calculator';
+import { ProductionStatus as PrismaProductionStatus } from '@prisma/client';
 
 @Injectable()
 export class ProductionService {
@@ -242,6 +249,27 @@ export class ProductionService {
       );
     }
 
+    const completedDate = new Date();
+    const productId = order.bom.productId;
+    const { materialCost } = await computeOrderMaterialCosts(
+      this.prisma,
+      productId,
+      order.quantity,
+    );
+
+    const product = await this.prisma.product.findUnique({
+      where: { id: productId },
+      include: { category: true },
+    });
+    let laborCost = 0;
+    if (product?.category.name === FINISHED_GOODS_CATEGORY) {
+      const labor = await laborUnitCostForDate(this.prisma, completedDate);
+      laborCost = labor.laborUnitCost * order.quantity;
+    }
+
+    const hppTotal = materialCost + laborCost;
+    const hppUnit = order.quantity > 0 ? hppTotal / order.quantity : 0;
+
     // Use interactive transaction for atomic product addition
     return this.prisma.$transaction(async (tx) => {
       // Add finished product to warehouse within transaction
@@ -261,11 +289,112 @@ export class ProductionService {
         where: { id: orderId },
         data: {
           status: 'COMPLETED',
-          completedDate: new Date(),
+          completedDate,
+          materialCost,
+          laborCost,
+          hppUnit,
+          hppTotal,
         },
         include: { bom: { include: { product: true } } },
       });
     });
+  }
+
+  async getProductHpp(productId: string) {
+    return computeProductStandardHpp(this.prisma, productId, {
+      includeLabor: true,
+      laborDate: new Date(),
+    });
+  }
+
+  async getDailyHppReport(params: {
+    from?: string;
+    to?: string;
+    productId?: string;
+  }) {
+    const where: Prisma.ProductionOrderWhereInput = {
+      status: PrismaProductionStatus.COMPLETED,
+      completedDate: { not: null },
+    };
+
+    if (params.productId) {
+      where.bom = { productId: params.productId };
+    }
+
+    if (params.from || params.to) {
+      where.completedDate = {};
+      if (params.from) {
+        (where.completedDate as Prisma.DateTimeFilter).gte = new Date(params.from);
+      }
+      if (params.to) {
+        const end = new Date(params.to);
+        end.setHours(23, 59, 59, 999);
+        (where.completedDate as Prisma.DateTimeFilter).lte = end;
+      }
+    }
+
+    const orders = await this.prisma.productionOrder.findMany({
+      where,
+      include: {
+        bom: {
+          include: {
+            product: { include: { category: true } },
+          },
+        },
+      },
+      orderBy: { completedDate: 'desc' },
+    });
+
+    type RowKey = string;
+    const grouped = new Map<
+      RowKey,
+      {
+        date: string;
+        productId: string;
+        productName: string;
+        totalQty: number;
+        totalHpp: number;
+        salePrice: number | null;
+        orders: { id: string; quantity: number; hppUnit: number }[];
+      }
+    >();
+
+    for (const o of orders) {
+      if (!o.completedDate) continue;
+      const product = o.bom.product;
+      const day = o.completedDate.toISOString().slice(0, 10);
+      const key = `${day}:${product.id}`;
+      const cur = grouped.get(key) ?? {
+        date: day,
+        productId: product.id,
+        productName: product.name,
+        totalQty: 0,
+        totalHpp: 0,
+        salePrice: product.salePrice,
+        orders: [],
+      };
+      cur.totalQty += o.quantity;
+      cur.totalHpp += o.hppTotal;
+      cur.orders.push({ id: o.id, quantity: o.quantity, hppUnit: o.hppUnit });
+      grouped.set(key, cur);
+    }
+
+    return Array.from(grouped.values())
+      .map((row) => {
+        const hppHarian = row.totalQty > 0 ? row.totalHpp / row.totalQty : 0;
+        const salePrice = row.salePrice;
+        const selisih =
+          salePrice != null && salePrice > 0 ? salePrice - hppHarian : null;
+        return {
+          ...row,
+          hppHarian,
+          salePrice,
+          selisih,
+          relevan: selisih != null ? selisih >= 0 : null,
+          salePriceMissing: salePrice == null || salePrice <= 0,
+        };
+      })
+      .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
   }
 
   // ==================== SUPPLIER ====================

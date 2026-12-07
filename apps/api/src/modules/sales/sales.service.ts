@@ -7,8 +7,10 @@ import {
   UpdateSalesOrderStatusDto,
   CreateCustomerDto,
   PatchSalesOrderMilestonesDto,
+  CreateInvoiceDto,
+  UpdateInvoiceDto,
 } from './dto/sales.dto';
-import { SalesOrderStatus } from '@prisma/client';
+import { InvoiceStatus, SalesOrderStatus } from '@prisma/client';
 
 @Injectable()
 export class SalesService {
@@ -168,5 +170,140 @@ export class SalesService {
       data,
       include: { customer: true, items: { include: { product: true } } },
     });
+  }
+
+  private async nextInvoiceNumber(): Promise<string> {
+    const count = await this.prisma.invoice.count();
+    const seq = String(count + 1).padStart(5, '0');
+    const date = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    return `INV-${date}-${seq}`;
+  }
+
+  async createInvoice(dto: CreateInvoiceDto) {
+    const customer = await this.prisma.customer.findUnique({
+      where: { id: dto.customerId },
+    });
+    if (!customer) {
+      throw new NotFoundException(`Customer ${dto.customerId} not found`);
+    }
+
+    if (dto.salesOrderId) {
+      await this.getSalesOrderById(dto.salesOrderId);
+    }
+
+    const totalAmount = dto.items.reduce(
+      (sum, item) => sum + item.quantity * item.unitPrice,
+      0,
+    );
+    const number = await this.nextInvoiceNumber();
+
+    return this.prisma.invoice.create({
+      data: {
+        number,
+        date: new Date(dto.date),
+        customerId: dto.customerId,
+        salesOrderId: dto.salesOrderId ?? null,
+        status: dto.status ?? InvoiceStatus.DRAFT,
+        totalAmount,
+        notes: dto.notes,
+        items: {
+          create: dto.items.map((item) => ({
+            productId: item.productId,
+            quantity: item.quantity,
+            unitPrice: item.unitPrice,
+            subtotal: item.quantity * item.unitPrice,
+          })),
+        },
+      },
+      include: {
+        customer: true,
+        salesOrder: true,
+        items: { include: { product: true } },
+      },
+    });
+  }
+
+  async getInvoices() {
+    return this.prisma.invoice.findMany({
+      include: {
+        customer: true,
+        salesOrder: true,
+        items: { include: { product: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async getInvoiceById(id: string) {
+    const invoice = await this.prisma.invoice.findUnique({
+      where: { id },
+      include: {
+        customer: true,
+        salesOrder: true,
+        items: { include: { product: true } },
+      },
+    });
+    if (!invoice) {
+      throw new NotFoundException(`Invoice ${id} not found`);
+    }
+    return invoice;
+  }
+
+  async updateInvoice(id: string, dto: UpdateInvoiceDto) {
+    await this.getInvoiceById(id);
+
+    if (dto.customerId) {
+      const customer = await this.prisma.customer.findUnique({
+        where: { id: dto.customerId },
+      });
+      if (!customer) {
+        throw new NotFoundException(`Customer ${dto.customerId} not found`);
+      }
+    }
+
+    if (dto.salesOrderId) {
+      await this.getSalesOrderById(dto.salesOrderId);
+    }
+
+    const totalAmount = dto.items
+      ? dto.items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0)
+      : undefined;
+
+    return this.prisma.$transaction(async (tx) => {
+      if (dto.items) {
+        await tx.invoiceItem.deleteMany({ where: { invoiceId: id } });
+        await tx.invoiceItem.createMany({
+          data: dto.items.map((item) => ({
+            invoiceId: id,
+            productId: item.productId,
+            quantity: item.quantity,
+            unitPrice: item.unitPrice,
+            subtotal: item.quantity * item.unitPrice,
+          })),
+        });
+      }
+
+      return tx.invoice.update({
+        where: { id },
+        data: {
+          date: dto.date ? new Date(dto.date) : undefined,
+          customerId: dto.customerId,
+          salesOrderId: dto.salesOrderId,
+          status: dto.status,
+          notes: dto.notes,
+          totalAmount,
+        },
+        include: {
+          customer: true,
+          salesOrder: true,
+          items: { include: { product: true } },
+        },
+      });
+    });
+  }
+
+  async deleteInvoice(id: string) {
+    await this.getInvoiceById(id);
+    return this.prisma.invoice.delete({ where: { id } });
   }
 }

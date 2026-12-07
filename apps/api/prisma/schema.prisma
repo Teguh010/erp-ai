@@ -69,6 +69,7 @@ model Product {
   bomItemsAsMaterial BOMItem[]
   purchaseItems      PurchaseOrderItem[]
   salesItems         SalesOrderItem[]
+  invoiceItems       InvoiceItem[]
 
   @@index([categoryId])
   @@index([unitId])
@@ -229,6 +230,10 @@ model ProductionOrder {
   status        ProductionStatus @default(PENDING)
   scheduledDate DateTime?
   completedDate DateTime?
+  materialCost  Float    @default(0)
+  laborCost     Float    @default(0)
+  hppUnit       Float    @default(0)
+  hppTotal      Float    @default(0)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
@@ -237,6 +242,7 @@ model ProductionOrder {
   @@index([bomId])
   @@index([status])
   @@index([scheduledDate])
+  @@index([completedDate])
   @@index([createdAt])
 }
 
@@ -273,6 +279,7 @@ model Customer {
   createdAt DateTime  @default(now())
 
   salesOrders SalesOrder[]
+  invoices    Invoice[]
 
   @@index([name])
   @@index([email])
@@ -293,6 +300,7 @@ model SalesOrder {
 
   customer Customer        @relation(fields: [customerId], references: [id])
   items    SalesOrderItem[]
+  invoices Invoice[]
 
   @@index([customerId])
   @@index([status])
@@ -363,4 +371,49 @@ enum SalesOrderStatus {
   SHIPPED
   COMPLETED
   CANCELLED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  PAID
+  CANCELLED
+}
+
+model Invoice {
+  id           String        @id @default(uuid())
+  number       String        @unique
+  date         DateTime      @db.Date
+  customerId   String
+  salesOrderId String?
+  status       InvoiceStatus @default(DRAFT)
+  totalAmount  Float
+  notes        String?       @db.Text
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  customer   Customer    @relation(fields: [customerId], references: [id])
+  salesOrder SalesOrder? @relation(fields: [salesOrderId], references: [id])
+  items      InvoiceItem[]
+
+  @@index([customerId])
+  @@index([salesOrderId])
+  @@index([status])
+  @@index([date])
+  @@index([createdAt])
+}
+
+model InvoiceItem {
+  id        String @id @default(uuid())
+  invoiceId String
+  productId String
+  quantity  Int
+  unitPrice Float
+  subtotal  Float
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+
+  @@index([invoiceId])
+  @@index([productId])
 }
