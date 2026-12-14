@@ -75,11 +75,13 @@ npx prisma db push
 npx prisma db seed
 ```
 
-Run the API in development mode:
+Run the API in development mode (gunakan Node **20 LTS** — lihat `.nvmrc`):
 
 ```bash
 npm run start:dev
 ```
+
+Tidak perlu menghapus `dist/` atau `tsconfig.build.tsbuildinfo` manual sebelum dev; `npm run build` lalu `start:dev` juga aman.
 
 If successful:
 
