@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useAuthStore } from '@/store/auth';
 import { Button, Input, Card, CardHeader, CardTitle, CardContent } from '@/components/ui';
 import { Package } from 'lucide-react';
+import { getApiErrorMessage } from '@/lib/utils';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -23,8 +24,8 @@ export default function LoginPage() {
     try {
       await login(email, password);
       router.push('/dashboard');
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Login failed. Please check your credentials.');
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, 'Login gagal. Periksa email dan password.'));
     } finally {
       setIsLoading(false);
     }
@@ -88,6 +89,9 @@ export default function LoginPage() {
               <p><strong>Admin:</strong> admin@erp.com / password123</p>
               <p><strong>Warehouse:</strong> warehouse@erp.com / password123</p>
               <p><strong>Production:</strong> production@erp.com / password123</p>
+              <p>
+                <strong>Super Admin (Invoice):</strong> superadmin@erp.com / password123
+              </p>
             </div>
           </div>
         </CardContent>

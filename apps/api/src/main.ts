@@ -108,6 +108,12 @@ async function bootstrap() {
       if (allowedOrigins.includes(origin)) {
         return callback(null, true);
       }
+      // Dev: izinkan semua port localhost / 127.0.0.1 (mis. next dev -p 3002)
+      const isLocalhostOrigin =
+        /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+      if (process.env.NODE_ENV !== 'production' && isLocalhostOrigin) {
+        return callback(null, true);
+      }
       return callback(null, false);
     },
   });

@@ -128,6 +128,9 @@ CORS_ORIGIN=http://localhost:3001
 | Admin | `admin@erp.com` | `password123` |
 | Warehouse | `warehouse@erp.com` | `password123` |
 | Production | `production@erp.com` | `password123` |
+| Super Admin (invoice only) | `superadmin@erp.com` | `password123` |
+
+`ADMIN` dan `SUPER_ADMIN` berbeda: hanya Super Admin yang boleh **Sales → Invoice**.
 
 ---
 

@@ -31,11 +31,20 @@ class ApiClient {
     this.client.interceptors.response.use(
       (response) => response,
       (error: AxiosError) => {
-        if (error.response?.status === 401) {
+        const status = error.response?.status;
+        const requestUrl = error.config?.url ?? '';
+        const isAuthLogin = requestUrl.includes('/auth/login');
+        const isAuthRegister = requestUrl.includes('/auth/register');
+
+        // Jangan redirect saat login/register gagal — biarkan form menampilkan error
+        if (status === 401 && !isAuthLogin && !isAuthRegister) {
           if (typeof window !== 'undefined') {
             localStorage.removeItem('token');
             localStorage.removeItem('user');
-            window.location.href = '/login';
+            const onLoginPage = window.location.pathname === '/login';
+            if (!onLoginPage) {
+              window.location.href = '/login';
+            }
           }
         }
         return Promise.reject(error);
@@ -46,7 +55,12 @@ class ApiClient {
   // Auth
   async login(email: string, password: string) {
     const response = await this.client.post('/auth/login', { email, password });
-    return response.data;
+    const body = response.data as {
+      data?: { access_token: string; user: unknown };
+      access_token?: string;
+      user?: unknown;
+    };
+    return body?.data ?? body;
   }
 
   async register(data: { email: string; password: string; fullName: string; roleName?: string }) {

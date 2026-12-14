@@ -1,5 +1,26 @@
 import { type ClassValue, clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import type { AxiosError } from 'axios';
+
+const API_URL_HINT =
+  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api';
+
+/** Pesan error untuk axios — termasuk saat Response tab kosong (CORS / API mati) */
+export function getApiErrorMessage(err: unknown, fallback = 'Terjadi kesalahan.'): string {
+  const axiosErr = err as AxiosError<{ message?: string; errorCode?: string }>;
+  if (axiosErr.response?.data?.message) {
+    const m = axiosErr.response.data.message;
+    return Array.isArray(m) ? m.join(', ') : m;
+  }
+  if (axiosErr.response?.status) {
+    return `HTTP ${axiosErr.response.status}`;
+  }
+  if (axiosErr.code === 'ERR_NETWORK' || !axiosErr.response) {
+    return `Tidak bisa menghubungi API (${API_URL_HINT}). Pastikan API jalan (npm run start:dev di apps/api). Kalau pakai port lain untuk Next (mis. 3002), restart API setelah ubah CORS — atau buka http://localhost:3001/login.`;
+  }
+  if (axiosErr.message) return axiosErr.message;
+  return fallback;
+}
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
