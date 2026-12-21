@@ -7,10 +7,105 @@
 body{margin:auto;max-width:760px;padding:4vw;font:17px/1.6 system-ui;color:#19334b}h1,h2,h3{line-height:1.2}h1{font-size:2.2em}h2{margin-top:2em;border-top:2px solid #08766e;padding-top:1em}a,h3{color:#07675f}nav,aside,footer{background:#eaf6f3;padding:1em;border-radius:10px}aside{background:#fff3db;border-left:4px solid #c27e12}nav a{display:inline-block;margin-right:1em}li{margin-bottom:.5em}table{border-collapse:collapse;width:100%}td,th{padding:.5em;text-align:left;border-bottom:1px solid #bed2d6}th{background:#19334b;color:white}button{background:#07675f;color:white;border:none;border-radius:6px;padding:.75em;cursor:pointer}footer{margin-top:2em}label{display:block}
 @media print{body{font-size:10.5pt;padding:0}nav,button{display:none}h2,h3{break-after:avoid}aside,tr,li,footer{break-inside:avoid}th{color:black}}
 </style>
+<style>
+summary{cursor:pointer;color:#07675f;font-weight:700;padding:12px 0}
+.step{border:1px solid #ccdedd;border-radius:14px;margin:14px 0;padding:16px 20px;break-inside:avoid}
+.step h2{border:0;margin:0;padding:0;font-size:1.18em}
+.step label{color:#07675f;font-weight:bold}
+.step:has(input:checked){background:#effaf5}
+input[type=checkbox]{accent-color:#07675f;width:18px;height:18px;vertical-align:middle}
+progress{width:100%;accent-color:#07675f}
+#sheet{border:1px solid #ccdedd;padding:4%;margin:12px 0}
+#sheet input{display:block;box-sizing:border-box;width:100%;padding:.5em;border:1px solid #acc5ca;border-radius:6px;font:inherit;color:#19334b;margin-bottom:10px}
+#sheet strong{font-size:1.45em}#paper{display:none}
+@media print{#tools,.step label,#extra,progress,#count{display:none}body.invoice>*{display:none}body.invoice #paper{display:block}#paper h1{margin-top:3em}}
+</style>
+<main>
+<header><b>SUPER ADMIN　 /　 LATIHAN SATU PESANAN</b>
+<h1>Jual 2 karton Krupuk Tempe</h1>
+<p>PT Maju Bersama memesan 2 karton seharga Rp90.000 per karton. Target Anda hari ini adalah mengirim barang dan mencetak tagihan <b>Rp180.000</b>.</p>
+<aside>Gunakan akun demo untuk latihan. Setiap transaksi yang disimpan di ERP akan mengubah data. Centang di panduan hanya untuk menandai kemajuan selama halaman ini terbuka.</aside>
+<p id="count">0 dari 6 langkah selesai</p><progress max="6" value="0"></progress>
+<button onclick="window.print()">Cetak panduan singkat</button></header>
+<section class="step"><h2>1　Masuk sebagai Super Admin</h2>
+<p>Buka <a href="/login" target="_blank" rel="noopener">halaman login</a> di tab lain. Isi email dan password akun Super Admin, lalu klik <b>Sign in</b>. Buka menu <b>Sales</b>. Jika pilihan <b>Invoice</b> tidak muncul, cek peran akun Anda.</p>
+<label><input type="checkbox"> Saya melihat menu Invoice</label></section>
+<section class="step"><h2>2　Cek apakah barang siap dikirim</h2>
+<p>Buka <b>Inventory → Stok produk jadi</b>. Cari Krupuk Tempe. Catat stok awal. Jika ada minimal 2 karton, langsung lanjut ke langkah 3.</p>
+<details><summary>Stok kurang? Buka langkah pembelian dan produksi</summary>
+<ol><li>Di <b>Production → BOM</b>, lihat resep. Untuk membuat 2 karton dari nol, resep demo memerlukan 2 satuan Krupuk Mentah, 6 satuan Minyak Goreng dan 50 Pcs Kardus Box. Jika hanya kurang 1 karton, gunakan setengah kebutuhan itu.</li>
+<li>Cek <b>Inventory → Stok bahan</b>. Misalnya Anda kekurangan 50 Kardus Box. Buka <b>Supply Chain → Purchase Orders → New Order</b>. Pilih pemasok dan Kardus Box. Jika isi satu karton 10 Pcs, isi Qty 5, Isi / karton 10 dan harga per karton sesuai pembelian. Klik <b>Add line → Create order</b>.</li>
+<li>Setelah disetujui, pilih <b>Approved</b>. Saat seluruh barang benar-benar tiba, pilih <b>Received</b>. Cek gudang otomatis dan angka 5 × 10 = 50 Pcs, lalu klik <b>Confirm received</b>. Jika Krupuk Mentah kurang, produksi dahulu sesuai resepnya.</li>
+<li>Di <b>Production → Orders → New Order</b>, pilih Krupuk Tempe, isi jumlah yang kurang dan klik <b>Create Order</b>. Klik ikon ▶ <b>Start Production</b> saat mulai. Setelah hasil sesuai pesanan, klik <b>Complete Production</b>. Cek lagi stok produk jadi.</li></ol></details>
+<label><input type="checkbox"> Tersedia minimal 2 karton</label></section>
+<section class="step"><h2>3　Catat pesanan pelanggan</h2>
+<p>Buka <b>Sales → Orders → New Sales Order</b>. Pilih PT Maju Bersama dan isi rencana pengiriman. Jika pelanggan belum ada, daftarkan dulu di <b>Sales → Customers</b>.</p>
+<table><tr><th>Produk</th><th>Qty</th><th>Price</th></tr><tr><td>Krupuk Tempe</td><td>2</td><td>90000</td></tr></table>
+<p>Klik <b>Add</b> agar barang masuk ke daftar, lalu <b>Create Order</b>. Catat nomor order untuk dicantumkan di invoice.</p>
+<label><input type="checkbox"> Pesanan muncul dengan total Rp180.000</label></section>
+<section class="step"><h2>4　Kirim barang</h2>
+<p>Di baris pesanan tadi, ubah status sesuai kejadian sebenarnya.</p>
+<ol><li><b>Processing</b> → isi tanggal pesanan pelanggan diterima → <b>Confirm</b>.</li>
+<li><b>Shipped</b> → isi tanggal pengiriman → <b>Confirm</b>. Stok berkurang di tahap ini. Jika awalnya 10 karton, sekarang tersisa 8.</li></ol>
+<label><input type="checkbox"> Di Inventory → Movements ada OUTBOUND 2 karton</label></section>
+<section class="step"><h2>5　Buat invoice</h2>
+<p>Buka <b>Sales → Invoice → Buat invoice</b>. Salin rincian pesanan karena invoice dibuat terpisah.</p>
+<ol><li>Pilih <b>PT Maju Bersama</b> dan tanggal tagihan. Pilih <b>Issued</b> untuk tagihan yang diterbitkan. Gunakan <b>Paid</b> hanya jika sudah dibayar. Isi Catatan dengan nomor order.</li>
+<li>Pilih <b>Krupuk Tempe</b>, isi Qty <b>2</b> dan Harga <b>90000</b>. Klik <b>Tambah baris</b> meskipun hanya satu produk.</li>
+<li>Cek total <b>Rp180.000</b>, klik <b>Simpan</b> sekali, lalu catat nomor invoice dari kolom <b>Nomor</b>.</li></ol>
+<label><input type="checkbox"> Nomor invoice dan total sudah sesuai</label></section>
+<section class="step"><h2>6　Cetak tagihan dan tutup pesanan</h2>
+<p>ERP belum punya tombol cetak per invoice. Gunakan <a href="#tools">lembar cetak di bawah</a> untuk contoh satu produk ini. Salin nomor invoice, tanggal dan rincian dari transaksi. Periksa pratinjau, lalu pilih printer atau <b>Save as PDF</b>.</p>
+<p>Setelah pesanan benar-benar selesai, buka <b>Sales → Orders → Completed → Confirm</b>. Kolom <b>Received from buyer</b> opsional untuk barang yang diterima kembali dari pembeli. Terakhir klik <b>Logout</b>.</p>
+<label><input type="checkbox"> Tagihan tersimpan atau tercetak dan pesanan selesai</label></section>
+</main>
+<section id="tools"><h2>Lembar cetak satu produk</h2>
+<p>Isi manual. Angka awal di bawah hanya contoh. Lembar ini tidak terhubung ke database dan tidak membuat invoice baru. Cocokkan dengan ERP sebelum mencetak.</p>
+<form id="sheet" autocomplete="off">
+<label>Nama usaha Anda<input name="seller" required></label>
+<label>Nomor invoice dari ERP<input name="number" required></label>
+<label>Tanggal invoice<input type="date" name="date" required></label>
+<label>Pelanggan<input name="buyer" value="PT Maju Bersama" required></label>
+<label>Produk dan satuan<input name="product" value="Krupuk Tempe (karton)" required></label>
+<label>Jumlah<input name="qty" type="number" min="1" value="2" required></label>
+<label>Harga satuan (Rp)<input name="price" type="number" min="0" value="90000" required></label>
+<p>Total <strong id="total">Rp180.000</strong></p>
+<button>Cetak invoice / Simpan PDF</button>
+</form></section>
+<section id="paper"><h1>INVOICE</h1><h2 data-key="seller"></h2>
+<p>Nomor　<b data-key="number"></b><br>Tanggal　<span data-key="date"></span></p>
+<p>Ditagihkan kepada　<b data-key="buyer"></b></p>
+<table><tr><th>Produk</th><th>Jumlah</th><th>Harga satuan</th></tr>
+<tr><td data-key="product"></td><td data-key="qty"></td><td data-key="price"></td></tr></table>
+<h2>Total　<span data-key="total"></span></h2></section>
+<script>
+const checks = document.querySelectorAll('.step input');
+for (const check of checks) check.onchange = () => {
+  const n = [...checks].filter(c => c.checked).length;
+  document.querySelector('progress').value = n;
+  document.querySelector('#count').textContent = n + ' dari 6 langkah selesai';
+};
+const sheet = document.querySelector('#sheet');
+const rupiah = n => 'Rp' + Number(n).toLocaleString('id-ID');
+const total = () => rupiah(sheet.elements.qty.value * sheet.elements.price.value);
+sheet.oninput = () => document.querySelector('#total').textContent = total();
+sheet.onsubmit = event => {
+  event.preventDefault();
+  const values = Object.fromEntries(new FormData(sheet));
+  values.total = total();
+  values.price = rupiah(values.price);
+  values.date = values.date.split('-').reverse().join('/');
+  for (const field of document.querySelectorAll('[data-key]')) field.textContent = values[field.dataset.key];
+  document.body.classList.add('invoice');
+  window.print();
+};
+window.addEventListener('afterprint', () => document.body.classList.remove('invoice'));
+</script>
+<details id="extra"><summary>Panduan lengkap gudang, produksi, HPP dan kendala umum</summary>
 <header><b>ERP PABRIK　 /　 PANDUAN PEMULA</b>
 <h1>Dari bahan masuk sampai pesanan dikirim</h1>
 <p>Baru pertama masuk? Mulai dengan melihat stok di bagian 1. Langkah itu aman dilakukan tanpa mengubah data. Untuk latihan transaksi, gunakan aplikasi demo yang sudah disiapkan admin.</p>
-<button onclick="window.print()">Cetak atau simpan PDF</button></header>
+</header>
 <nav><a href="#masuk">1. Masuk dan cek stok</a><a href="#data">2. Data awal</a><a href="#beli">3. Pembelian</a><a href="#buat">4. Produksi</a><a href="#biaya">5. Biaya dan kemasan</a><a href="#jual">6. Penjualan</a><a href="#cek">7. Pemeriksaan</a></nav>
 <h2 id="masuk">1. Masuk dan baca stok pertama Anda</h2>
 <ol><li>Buka alamat ERP dari admin di browser. Jika aplikasi dijalankan di komputer Anda sesuai panduan proyek, buka <b>http://localhost:3001</b>. Alamat ini hanya berlaku di komputer yang menjalankan aplikasi web tersebut.</li>
@@ -82,4 +177,4 @@ body{margin:auto;max-width:760px;padding:4vw;font:17px/1.6 system-ui;color:#1933
 <li><b>Perlu bantuan admin.</b> Kirim nama menu, nomor dokumen, barang, gudang, waktu, jumlah yang diharapkan dan yang terlihat. Jangan sertakan kata sandi.</li></ul>
 <p>Setelah selesai, klik <b>Logout</b> di menu samping, terutama pada komputer bersama.</p>
 <footer>Disusun berdasarkan formulir dan logika aplikasi di repositori. Langkah belum diuji langsung di browser. Contoh angka hanya untuk latihan.</footer>
-</html>
+</details></html>
