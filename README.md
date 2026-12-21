@@ -10,7 +10,7 @@ Monorepo ERP for manufacturing (e.g. snack food plants) with **Inventory**, **Pr
 
 Deeper architecture notes: [`TECHNICAL_DOCUMENTATION.md`](./TECHNICAL_DOCUMENTATION.md).
 
-**Baru pertama menggunakan ERP?** [Unduh panduan pemula](./docs/PANDUAN_PEMULA.html), buka di browser, lalu pilih Cetak atau simpan PDF jika diperlukan.
+**Baru pertama menggunakan ERP?** [Unduh panduan pemula](./apps/web/public/PANDUAN_PEMULA.html), buka di browser, lalu pilih Cetak atau simpan PDF jika diperlukan.
 
 **Employee onboarding (ID):** [Full guide](./docs/NEW_EMPLOYEE_GUIDE.md) · [1-page cheat sheet](./docs/ONBOARDING_CHEATSHEET.md) · [Export to PDF for Trello](./docs/HOW_TO_EXPORT_PDF.md)
 

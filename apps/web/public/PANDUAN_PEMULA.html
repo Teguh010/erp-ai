@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="id">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panduan pemula ERP pabrik</title>
+<style>
+body{margin:auto;max-width:760px;padding:4vw;font:17px/1.6 system-ui;color:#19334b}h1,h2,h3{line-height:1.2}h1{font-size:2.2em}h2{margin-top:2em;border-top:2px solid #08766e;padding-top:1em}a,h3{color:#07675f}nav,aside,footer{background:#eaf6f3;padding:1em;border-radius:10px}aside{background:#fff3db;border-left:4px solid #c27e12}nav a{display:inline-block;margin-right:1em}li{margin-bottom:.5em}table{border-collapse:collapse;width:100%}td,th{padding:.5em;text-align:left;border-bottom:1px solid #bed2d6}th{background:#19334b;color:white}button{background:#07675f;color:white;border:none;border-radius:6px;padding:.75em;cursor:pointer}footer{margin-top:2em}label{display:block}
+@media print{body{font-size:10.5pt;padding:0}nav,button{display:none}h2,h3{break-after:avoid}aside,tr,li,footer{break-inside:avoid}th{color:black}}
+</style>
+<style>
+summary{cursor:pointer;color:#07675f;font-weight:700;padding:12px 0}
+.step{border:1px solid #ccdedd;border-radius:14px;margin:14px 0;padding:16px 20px;break-inside:avoid}
+.step h2{border:0;margin:0;padding:0;font-size:1.18em}
+.step label{color:#07675f;font-weight:bold}
+.step:has(input:checked){background:#effaf5}
+input[type=checkbox]{accent-color:#07675f;width:18px;height:18px;vertical-align:middle}
+progress{width:100%;accent-color:#07675f}
+@media print{.step label,#extra,progress,#count{display:none}}
+</style>
+<main>
+<header><b>SUPER ADMIN　 /　 LATIHAN SATU PESANAN</b>
+<h1>Jual 2 karton Krupuk Tempe</h1>
+<p>PT Maju Bersama memesan 2 karton seharga Rp90.000 per karton. Target Anda hari ini adalah mengirim barang dan mencetak tagihan <b>Rp180.000</b>.</p>
+<aside>Gunakan akun demo untuk latihan. Setiap transaksi yang disimpan di ERP akan mengubah data. Centang di panduan hanya untuk menandai kemajuan selama halaman ini terbuka.</aside>
+<p id="count">0 dari 6 langkah selesai</p><progress max="6" value="0"></progress>
+<button onclick="window.print()">Cetak panduan singkat</button></header>
+<section class="step"><h2>1　Masuk sebagai Super Admin</h2>
+<p>Buka <a href="/login" target="_blank" rel="noopener">halaman login</a> di tab lain. Isi email dan password akun Super Admin, lalu klik <b>Sign in</b>. Buka menu <b>Sales</b>. Jika pilihan <b>Invoice</b> tidak muncul, cek peran akun Anda.</p>
+<label><input type="checkbox"> Saya melihat menu Invoice</label></section>
+<section class="step"><h2>2　Cek apakah barang siap dikirim</h2>
+<p>Buka <b>Inventory → Stok produk jadi</b>. Cari Krupuk Tempe. Catat stok awal. Jika ada minimal 2 karton, langsung lanjut ke langkah 3.</p>
+<details><summary>Stok kurang? Buka langkah pembelian dan produksi</summary>
+<ol><li>Di <b>Production → BOM</b>, lihat resep. Untuk membuat 2 karton dari nol, resep demo memerlukan 2 satuan Krupuk Mentah, 6 satuan Minyak Goreng dan 50 Pcs Kardus Box. Jika hanya kurang 1 karton, gunakan setengah kebutuhan itu.</li>
+<li>Cek <b>Inventory → Stok bahan</b>. Misalnya Anda kekurangan 50 Kardus Box. Buka <b>Supply Chain → Purchase Orders → New Order</b>. Pilih pemasok dan Kardus Box. Jika isi satu karton 10 Pcs, isi Qty 5, Isi / karton 10 dan harga per karton sesuai pembelian. Klik <b>Add line → Create order</b>.</li>
+<li>Setelah disetujui, pilih <b>Approved</b>. Saat seluruh barang benar-benar tiba, pilih <b>Received</b>. Cek gudang otomatis dan angka 5 × 10 = 50 Pcs, lalu klik <b>Confirm received</b>. Jika Krupuk Mentah kurang, produksi dahulu sesuai resepnya.</li>
+<li>Di <b>Production → Orders → New Order</b>, pilih Krupuk Tempe, isi jumlah yang kurang dan klik <b>Create Order</b>. Klik ikon ▶ <b>Start Production</b> saat mulai. Setelah hasil sesuai pesanan, klik <b>Complete Production</b>. Cek lagi stok produk jadi.</li></ol></details>
+<label><input type="checkbox"> Tersedia minimal 2 karton</label></section>
+<section class="step"><h2>3　Catat pesanan pelanggan</h2>
+<p>Buka <b>Sales → Orders → New Sales Order</b>. Pilih PT Maju Bersama dan isi rencana pengiriman. Jika pelanggan belum ada, daftarkan dulu di <b>Sales → Customers</b>.</p>
+<table><tr><th>Produk</th><th>Qty</th><th>Price</th></tr><tr><td>Krupuk Tempe</td><td>2</td><td>90000</td></tr></table>
+<p>Klik <b>Add</b> agar barang masuk ke daftar, lalu <b>Create Order</b>. Catat nomor order untuk dicantumkan di invoice.</p>
+<label><input type="checkbox"> Pesanan muncul dengan total Rp180.000</label></section>
+<section class="step"><h2>4　Kirim barang</h2>
+<p>Di baris pesanan tadi, ubah status sesuai kejadian sebenarnya.</p>
+<ol><li><b>Processing</b> → isi tanggal pesanan pelanggan diterima → <b>Confirm</b>.</li>
+<li><b>Shipped</b> → isi tanggal pengiriman → <b>Confirm</b>. Stok berkurang di tahap ini. Jika awalnya 10 karton, sekarang tersisa 8.</li></ol>
+<label><input type="checkbox"> Di Inventory → Movements ada OUTBOUND 2 karton</label></section>
+<section class="step"><h2>5　Buat invoice</h2>
+<details><summary>Perlu proforma ekspor? Ikuti jalur ini</summary>
+<p><a href="/contoh-proforma.pdf" target="_blank" rel="noopener">Lihat contoh PDF dengan 8 baris produk</a></p>
+<ol>
+<li>Di <b>Inventory → Produk jadi</b>, klik ikon pensil pada produk lalu <b>Tambah kemasan</b>. Contoh JAWANI, 185 g, 12 pack, Rp17.500 per pack, lebar 52, panjang 39, tinggi 36 cm. Ulangi untuk varian lain, lalu simpan.</li>
+<li>Buka <b>Sales → Invoice → Buat invoice → Proforma Invoice (ekspor)</b>. Pilih pelanggan, tanggal dan status. Buka <b>Penerima &amp; pengiriman</b> untuk alamat, pelabuhan dan tujuan.</li>
+<li>Pilih produk dan kemasan. Isi 25 karton. Harga per pack boleh disesuaikan untuk pesanan ini. Klik <b>Tambah baris</b>. Contoh menghasilkan Rp210.000 per karton, Rp5.250.000 dan 1,83 m³.</li>
+<li>Klik <b>Pilih PT &amp; pratinjau</b>. Pilih atau isi PT, logo, rekening dan penanggung jawab. Periksa rincian, lalu klik <b>Simpan invoice</b>. Simpan profil jika ingin memakainya untuk invoice lain.</li>
+<li>Cari nomor PI di daftar, klik <b>Cetak → Cetak / Simpan PDF</b>. Proforma menyimpan salinan PT, kemasan dan harga. Mengubah profil cetak tidak mengubah salinan itu. Pembuatan proforma tidak mengurangi stok.</li>
+</ol></details>
+<p>Buka <b>Sales → Invoice → Buat invoice</b>. Salin rincian pesanan karena invoice dibuat terpisah.</p>
+<ol><li>Pilih <b>PT Maju Bersama</b> dan tanggal tagihan. Pilih <b>Issued</b> untuk tagihan yang diterbitkan. Gunakan <b>Paid</b> hanya jika sudah dibayar. Isi Catatan dengan nomor order.</li>
+<li>Pilih <b>Krupuk Tempe</b>, isi Qty <b>2</b> dan Harga <b>90000</b>. Klik <b>Tambah baris</b> meskipun hanya satu produk.</li>
+<li>Cek total <b>Rp180.000</b>, klik <b>Simpan</b> sekali, lalu catat nomor invoice dari kolom <b>Nomor</b>.</li></ol>
+<label><input type="checkbox"> Nomor invoice dan total sudah sesuai</label></section>
+<section class="step"><h2>6　Cetak tagihan dan tutup pesanan</h2>
+<ol><li>Di <b>Sales → Invoice</b>, klik <b>Cetak</b> pada baris tagihan yang benar. Data barang, pelanggan dan total langsung muncul.</li>
+<li>Pilih <b>PT baru / isi manual</b>, ketik nama PT penerbit dan unggah logo PNG, JPG atau WebP maksimal 2 MB. Klik <b>Simpan profil</b> jika ingin memakainya lagi di browser ini.</li>
+<li>Untuk PT lain, pilih <b>PT baru / isi manual</b> lagi. Untuk mengubah profil yang ada, pilih PT lalu klik <b>Perbarui profil</b> setelah mengedit. Untuk perubahan sekali cetak, lewati tombol simpan.</li>
+<li>Cocokkan nama dan logo penerbit, nomor invoice, pelanggan serta total Rp180.000. Klik <b>Cetak / Simpan PDF</b>, lalu pilih printer atau Save as PDF.</li></ol>
+<aside>Untuk invoice biasa, daftar profil tersimpan di browser ini untuk akun Anda. Saat cetak ulang, pilih kembali PT yang sesuai. Simpan PDF untuk mengarsipkan tampilan saat diterbitkan.</aside>
+<p>Setelah pesanan benar-benar selesai, buka <b>Sales → Orders → Completed → Confirm</b>. Kolom <b>Received from buyer</b> opsional untuk barang yang diterima kembali dari pembeli. Terakhir klik <b>Logout</b>.</p>
+<label><input type="checkbox"> Tagihan tersimpan atau tercetak dan pesanan selesai</label></section>
+</main>
+<script>
+const checks = document.querySelectorAll('.step input');
+for (const check of checks) check.onchange = () => {
+  const n = [...checks].filter(c => c.checked).length;
+  document.querySelector('progress').value = n;
+  document.querySelector('#count').textContent = n + ' dari 6 langkah selesai';
+};
+</script>
+<details id="extra"><summary>Panduan lengkap gudang, produksi, HPP dan kendala umum</summary>
+<header><b>ERP PABRIK　 /　 PANDUAN PEMULA</b>
+<h1>Dari bahan masuk sampai pesanan dikirim</h1>
+<p>Baru pertama masuk? Mulai dengan melihat stok di bagian 1. Langkah itu aman dilakukan tanpa mengubah data. Untuk latihan transaksi, gunakan aplikasi demo yang sudah disiapkan admin.</p>
+</header>
+<nav><a href="#masuk">1. Masuk dan cek stok</a><a href="#data">2. Data awal</a><a href="#beli">3. Pembelian</a><a href="#buat">4. Produksi</a><a href="#biaya">5. Biaya dan kemasan</a><a href="#jual">6. Penjualan</a><a href="#cek">7. Pemeriksaan</a></nav>
+<h2 id="masuk">1. Masuk dan baca stok pertama Anda</h2>
+<ol><li>Buka alamat ERP dari admin di browser. Jika aplikasi dijalankan di komputer Anda sesuai panduan proyek, buka <b>http://localhost:3001</b>. Alamat ini hanya berlaku di komputer yang menjalankan aplikasi web tersebut.</li>
+<li>Isi <b>Email</b> dan <b>Password</b>, lalu klik <b>Sign in</b>. Untuk latihan, minta akun demo dari admin. Gunakan akun pribadi saat bekerja.</li>
+<li>Di Dashboard, klik <b>Inventory</b> pada menu samping untuk membuka submenu. Pilih <b>Stok bahan</b>. Cari baris <b>Kardus Box</b> atau bahan yang Anda kenal. Catat gudang, satuan, dan jumlah awal.</li>
+<li>Buka <b>Inventory → Stok produk jadi</b>. Catat jumlah <b>Krupuk Tempe</b>. Jika barang contoh tidak ada, gunakan barang yang tersedia di tempat Anda.</li>
+<li>Buka <b>Inventory → Movements</b>. Baca satu baris dari tanggal, jenis transaksi, produk, gudang, jumlah, hingga referensi. Referensi membantu mencocokkan perubahan dengan dokumen asal.</li></ol>
+<p><b>Cara membaca menu</b> — Katalog menjawab “barang apa yang terdaftar?”, Stok menjawab “berapa sisanya?”, dan Movements menjawab “mengapa jumlahnya berubah?”. Mendaftarkan barang saja belum menambah stok.</p>
+<p>Jika tugas Anda hanya memeriksa persediaan, lanjut ke <a href="#cek">bagian 7</a>. Bagian pembelian dapat langsung ke <a href="#beli">bagian 3</a>, operator ke <a href="#buat">bagian 4</a>, dan penjualan ke <a href="#jual">bagian 6</a>.</p>
+<h2 id="data">2. Periksa data awal</h2>
+<p>Lewati pembuatan data jika sudah tersedia. Periksa nama dan satuan sebelum menambah barang agar satu produk tidak tercatat dua kali.</p>
+<table><tr><th>Menu</th><th>Yang perlu disiapkan</th></tr>
+<tr><td>Inventory → Warehouses</td><td>Gudang tempat bahan diterima dan hasil produksi disimpan.</td></tr>
+<tr><td>Inventory → Bahan &amp; kemasan</td><td>Contohnya minyak goreng dan kardus. Saat menambah barang, isi nama, kategori, satuan, dan harga beli.</td></tr>
+<tr><td>Inventory → Setengah jadi</td><td>Barang yang masih akan diolah, misalnya Krupuk Mentah.</td></tr>
+<tr><td>Inventory → Produk jadi</td><td>Barang siap jual, misalnya Krupuk Tempe. Periksa harga jual untuk laporan biaya.</td></tr>
+<tr><td>Supply Chain → Suppliers</td><td>Pemasok tempat Anda membeli bahan.</td></tr>
+<tr><td>Sales → Customers</td><td>Pelanggan yang akan menerima pesanan.</td></tr></table>
+<p>Jika daftar kosong, gunakan tombol tambah di halaman terkait, isi kolom wajib dan simpan. Pastikan nama baru muncul sebelum melanjutkan. Jika akses terbatas, minta penanggung jawab data menyiapkannya.</p>
+<h2 id="beli">3. Pesan dan terima bahan</h2>
+<p><b>PO</b> adalah pesanan pembelian ke pemasok. Contoh latihan ini memakai Kardus Box dengan satuan stok Pcs. Anda memesan 10 karton berisi masing-masing 12 Pcs dengan harga Rp50.000 per karton.</p>
+<aside><b>Isi / karton</b> adalah jumlah satuan stok di dalam satu karton. Contoh 10 × 12 menghasilkan 120 Pcs. Jika stok memang dihitung per karton, isi 1. PO lama memakai angka 1. Periksa kembali totalnya sebelum menerima barang.</aside>
+<ol><li>Buka <b>Supply Chain → Purchase Orders → New Order</b>. Pilih Supplier dan isi Expected delivery sesuai perkiraan kedatangan.</li>
+<li>Pilih <b>Bahan / item</b>. Masukkan <b>10</b> di Qty (carton), <b>12</b> di Isi / karton dan <b>50000</b> di Price / carton. Klik <b>Add line</b> untuk memasukkan baris ini. Periksa total contoh <b>Rp500.000</b>.</li>
+<li>Klik <b>Create order</b>. Catat nomor PO. Setelah disetujui pihak yang berwenang, ubah status Draft menjadi <b>Approved</b>.</li>
+<li>Saat barang tiba, cocokkan jumlah fisik dengan semua baris PO. Jika baru sebagian datang, hentikan proses dan laporkan selisih. Konfirmasi akan memasukkan semua baris.</li>
+<li>Pilih status <b>Received</b>, periksa gudang yang sudah dipilih otomatis dan jumlah stok masuk, lalu klik <b>Confirm received</b> sekali.</li>
+<li>Cek Stok bahan di gudang tadi. Jika awalnya 7 Pcs, sekarang seharusnya 127 Pcs. Di Movements cari <b>INBOUND</b> sebanyak 120 Pcs.</li></ol>
+<p><b>Jika mencatat saldo awal tanpa PO</b>, setelah disetujui admin buka Inventory → Movements → New Movement. Pilih INBOUND, produk dan gudang, isi jumlah, lalu klik Create Movement. Jangan masukkan lagi barang yang sudah diterima melalui PO.</p>
+<h2 id="buat">4. Baca resep dan jalankan produksi</h2>
+<h3>Hitung kebutuhan sebelum mulai</h3>
+<p>Buka <b>Production → BOM</b>. BOM (Bill of Materials) adalah resep kebutuhan bahan untuk satu satuan hasil. Pada resep contoh Krupuk Tempe, kebutuhan untuk dua satuan hasil dihitung seperti ini.</p>
+<table><tr><th>Bahan</th><th>Per satuan hasil</th><th>Untuk 2</th></tr>
+<tr><td>Krupuk Mentah</td><td>1</td><td>2</td></tr>
+<tr><td>Minyak Goreng</td><td>3</td><td>6</td></tr>
+<tr><td>Kardus Box</td><td>25</td><td>50</td></tr></table>
+<p>Angka mengikuti data demo. Gunakan satuan di katalog masing-masing bahan. Pastikan semua bahan tersedia di gudang sumber. Jika perlu resep baru, klik <b>Add BOM</b>, pilih Finished Product, tambahkan bahan dan jumlah per satuan dengan Add, lalu klik <b>Create BOM</b>. Jangan memasukkan angka kolom “Untuk 2” sebagai resep per satuan.</p>
+<h3>Buat atau buka perintah kerja</h3>
+<ol><li>Buka <b>Production → Orders</b>. Jika sudah ada pesanan Pending yang sesuai, gunakan pesanan itu. Untuk pesanan baru klik <b>New Order</b>, pilih produk dengan resep (BOM), isi Quantity <b>2</b>, tanggal rencana dan catatan sesuai kebutuhan, lalu klik <b>Create Order</b>.</li>
+<li>Pastikan nomor pesanan muncul dengan status <b>Pending</b>. Periksa nama gudang yang dipilih otomatis di bagian atas halaman.</li></ol>
+<aside>Jika produk tidak muncul dalam pilihan, pastikan produknya aktif dan resep di Production → BOM sudah memiliki bahan.</aside>
+<h3>Catat pekerjaan yang benar-benar dilakukan</h3>
+<ol><li>Saat mulai, klik ikon <b>Start Production</b> pada baris pesanan. Status menjadi <b>In Progress</b>. Cek pemakaian bahan di Movements dengan jenis <b>PRODUCTION_USE</b>.</li>
+<li>Saat selesai, cocokkan hasil fisik dengan jumlah pesanan. Jika berbeda, laporkan sebelum melanjutkan.</li>
+<li>Klik <b>Complete Production</b>. Status menjadi <b>Completed</b>. Cek <b>PRODUCTION_FINISH</b> dan kenaikan stok produk jadi sebanyak 2.</li></ol>
+<h2 id="biaya">5. Cek biaya dan catat pengemasan</h2>
+<p><b>HPP</b> berarti harga pokok produksi. Buka detail pesanan selesai di Production → Orders untuk melihat biaya per satuan dan total pesanan. Di <b>Production → HPP harian</b>, pilih rentang tanggal yang mencakup tanggal selesai. Bandingkan HPP harian dengan harga jual di katalog.</p>
+<p>Contoh jika HPP Rp8.000 dan harga jual Rp10.000, selisihnya Rp2.000 per satuan sebelum biaya lain. Jika muncul <b>Di bawah HPP</b>, laporkan ke penanggung jawab harga. Jika harga kosong, periksa katalog produk jadi.</p>
+<p>Di <b>Production → Laporan Packaging → Tambah Laporan</b>, isi tanggal, aktivitas, jumlah tenaga perempuan dan laki-laki, serta hasil kemasan. Simpan dan cek hasil per tenaga. Contoh 120 kemasan dibagi 4 orang menghasilkan 30 kemasan per orang. Tetap selesaikan order produksi untuk mencatat hasil ke stok.</p>
+<h2 id="jual">6. Jual dan kirim barang</h2>
+<aside><b>Jika ada beberapa gudang</b>, konfirmasikan gudang pengiriman dengan admin terlebih dahulu. Saat Shipped, aplikasi mengurangi stok dari gudang pertama yang dikembalikan sistem. Pengguna belum dapat memilih gudang pada langkah ini.</aside>
+<ol><li>Cek stok produk jadi. Untuk latihan, gunakan produk yang sudah tersedia jika produksi belum bisa dijalankan.</li>
+<li>Buka <b>Sales → Orders → New Sales Order</b>. Pilih Customer dan isi Expected Delivery sesuai rencana kirim.</li>
+<li>Di Order Items pilih Krupuk Tempe, isi jumlah <b>1</b> dan harga satuan sesuai kesepakatan. Gunakan Add untuk produk tambahan. Periksa total lalu klik <b>Create Order</b>.</li>
+<li>Cari nomor pesanan. Saat mulai diproses, pilih <b>Processing</b> dan isi tanggal penerimaan PO pelanggan jika diminta.</li>
+<li>Saat barang dikirim, pilih <b>Shipped</b>. Isi tanggal pengiriman dan konfirmasi. Periksa <b>OUTBOUND</b> di Movements. Jika stok sebelumnya 12, sisanya 11 di gudang yang dipotong.</li>
+<li>Setelah transaksi selesai, pilih <b>Completed</b> dan lengkapi tanggal yang diminta sesuai bukti penerimaan.</li></ol>
+<p><b>Invoice khusus Super Admin.</b> Buka Sales → Invoice → Buat invoice. Isi Customer, Tanggal dan Status. Tambahkan produk, Qty dan Harga sesuai dokumen penjualan. Periksa total, klik Simpan, lalu cocokkan nomor invoice di daftar.</p>
+<h2 id="cek">7. Periksa sebelum keluar</h2>
+<p>Contoh pengecekan satu produk di gudang yang sama tanpa transaksi lain. Stok awal 10, produksi selesai menambah 2, lalu pengiriman mengurangi 1. Stok akhir yang diharapkan <b>11</b>.</p>
+<label><input type="checkbox"> Produk, satuan, gudang dan jumlah sesuai bukti fisik.</label>
+<label><input type="checkbox"> Nomor dokumen dan status terakhir sudah saya cek.</label>
+<label><input type="checkbox"> Jumlah masuk dan keluar di Movements cocok dengan selisih stok.</label>
+<p>Centang hanya untuk membantu pemeriksaan di halaman ini. Centang tidak dikirim ke ERP.</p>
+<h3>Jika ada kendala</h3>
+<ul><li><b>Login gagal.</b> Cek alamat aplikasi, email, dan akun yang digunakan. Akun contoh hanya tersedia jika admin sudah memuat data demo.</li>
+<li><b>Barang tidak muncul di PO.</b> Periksa kategori. Pilihan PO mencakup Bahan Baku, Bahan Tambahan dan Kemasan.</li>
+<li><b>Stok tidak sesuai.</b> Muat ulang, cek status, gudang, satuan dan referensi di Movements. Hindari mengulangi konfirmasi atau membuat koreksi manual sebelum penyebabnya jelas.</li>
+<li><b>Perlu bantuan admin.</b> Kirim nama menu, nomor dokumen, barang, gudang, waktu, jumlah yang diharapkan dan yang terlihat. Jangan sertakan kata sandi.</li></ul>
+<p>Setelah selesai, klik <b>Logout</b> di menu samping, terutama pada komputer bersama.</p>
+<footer>Disusun berdasarkan formulir dan logika aplikasi di repositori. Langkah belum diuji langsung di browser. Contoh angka hanya untuk latihan.</footer>
+</details></html>

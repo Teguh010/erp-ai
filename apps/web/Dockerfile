@@ -10,7 +10,7 @@ COPY . .
 ARG NEXT_PUBLIC_API_URL=https://api.viresta.tech/api
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 
-RUN npm run build
+RUN npm run build && test -s out/PANDUAN_PEMULA.html
 
 FROM nginx:1.27-alpine
 
