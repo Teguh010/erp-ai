@@ -15,10 +15,7 @@ summary{cursor:pointer;color:#07675f;font-weight:700;padding:12px 0}
 .step:has(input:checked){background:#effaf5}
 input[type=checkbox]{accent-color:#07675f;width:18px;height:18px;vertical-align:middle}
 progress{width:100%;accent-color:#07675f}
-#sheet{border:1px solid #ccdedd;padding:4%;margin:12px 0}
-#sheet input{display:block;box-sizing:border-box;width:100%;padding:.5em;border:1px solid #acc5ca;border-radius:6px;font:inherit;color:#19334b;margin-bottom:10px}
-#sheet strong{font-size:1.45em}#paper{display:none}
-@media print{#tools,.step label,#extra,progress,#count{display:none}body.invoice>*{display:none}body.invoice #paper{display:block}#paper h1{margin-top:3em}}
+@media print{.step label,#extra,progress,#count{display:none}}
 </style>
 <main>
 <header><b>SUPER ADMIN　 /　 LATIHAN SATU PESANAN</b>
@@ -55,29 +52,14 @@ progress{width:100%;accent-color:#07675f}
 <li>Cek total <b>Rp180.000</b>, klik <b>Simpan</b> sekali, lalu catat nomor invoice dari kolom <b>Nomor</b>.</li></ol>
 <label><input type="checkbox"> Nomor invoice dan total sudah sesuai</label></section>
 <section class="step"><h2>6　Cetak tagihan dan tutup pesanan</h2>
-<p>ERP belum punya tombol cetak per invoice. Gunakan <a href="#tools">lembar cetak di bawah</a> untuk contoh satu produk ini. Salin nomor invoice, tanggal dan rincian dari transaksi. Periksa pratinjau, lalu pilih printer atau <b>Save as PDF</b>.</p>
+<ol><li>Di <b>Sales → Invoice</b>, klik <b>Cetak</b> pada baris tagihan yang benar. Data barang, pelanggan dan total langsung muncul.</li>
+<li>Pilih <b>PT baru / isi manual</b>, ketik nama PT penerbit dan unggah logo PNG, JPG atau WebP maksimal 2 MB. Klik <b>Simpan profil</b> jika ingin memakainya lagi di browser ini.</li>
+<li>Untuk PT lain, pilih <b>PT baru / isi manual</b> lagi. Untuk mengubah profil yang ada, pilih PT lalu klik <b>Perbarui profil</b> setelah mengedit. Untuk perubahan sekali cetak, lewati tombol simpan.</li>
+<li>Cocokkan nama dan logo penerbit, nomor invoice, pelanggan serta total Rp180.000. Klik <b>Cetak / Simpan PDF</b>, lalu pilih printer atau Save as PDF.</li></ol>
+<aside>Profil hanya tersimpan di browser ini untuk akun Anda. Setiap cetak ulang, pilih kembali PT yang sesuai. Simpan PDF untuk mengarsipkan tampilan saat diterbitkan.</aside>
 <p>Setelah pesanan benar-benar selesai, buka <b>Sales → Orders → Completed → Confirm</b>. Kolom <b>Received from buyer</b> opsional untuk barang yang diterima kembali dari pembeli. Terakhir klik <b>Logout</b>.</p>
 <label><input type="checkbox"> Tagihan tersimpan atau tercetak dan pesanan selesai</label></section>
 </main>
-<section id="tools"><h2>Lembar cetak satu produk</h2>
-<p>Isi manual. Angka awal di bawah hanya contoh. Lembar ini tidak terhubung ke database dan tidak membuat invoice baru. Cocokkan dengan ERP sebelum mencetak.</p>
-<form id="sheet" autocomplete="off">
-<label>Nama usaha Anda<input name="seller" required></label>
-<label>Nomor invoice dari ERP<input name="number" required></label>
-<label>Tanggal invoice<input type="date" name="date" required></label>
-<label>Pelanggan<input name="buyer" value="PT Maju Bersama" required></label>
-<label>Produk dan satuan<input name="product" value="Krupuk Tempe (karton)" required></label>
-<label>Jumlah<input name="qty" type="number" min="1" value="2" required></label>
-<label>Harga satuan (Rp)<input name="price" type="number" min="0" value="90000" required></label>
-<p>Total <strong id="total">Rp180.000</strong></p>
-<button>Cetak invoice / Simpan PDF</button>
-</form></section>
-<section id="paper"><h1>INVOICE</h1><h2 data-key="seller"></h2>
-<p>Nomor　<b data-key="number"></b><br>Tanggal　<span data-key="date"></span></p>
-<p>Ditagihkan kepada　<b data-key="buyer"></b></p>
-<table><tr><th>Produk</th><th>Jumlah</th><th>Harga satuan</th></tr>
-<tr><td data-key="product"></td><td data-key="qty"></td><td data-key="price"></td></tr></table>
-<h2>Total　<span data-key="total"></span></h2></section>
 <script>
 const checks = document.querySelectorAll('.step input');
 for (const check of checks) check.onchange = () => {
@@ -85,21 +67,6 @@ for (const check of checks) check.onchange = () => {
   document.querySelector('progress').value = n;
   document.querySelector('#count').textContent = n + ' dari 6 langkah selesai';
 };
-const sheet = document.querySelector('#sheet');
-const rupiah = n => 'Rp' + Number(n).toLocaleString('id-ID');
-const total = () => rupiah(sheet.elements.qty.value * sheet.elements.price.value);
-sheet.oninput = () => document.querySelector('#total').textContent = total();
-sheet.onsubmit = event => {
-  event.preventDefault();
-  const values = Object.fromEntries(new FormData(sheet));
-  values.total = total();
-  values.price = rupiah(values.price);
-  values.date = values.date.split('-').reverse().join('/');
-  for (const field of document.querySelectorAll('[data-key]')) field.textContent = values[field.dataset.key];
-  document.body.classList.add('invoice');
-  window.print();
-};
-window.addEventListener('afterprint', () => document.body.classList.remove('invoice'));
 </script>
 <details id="extra"><summary>Panduan lengkap gudang, produksi, HPP dan kendala umum</summary>
 <header><b>ERP PABRIK　 /　 PANDUAN PEMULA</b>

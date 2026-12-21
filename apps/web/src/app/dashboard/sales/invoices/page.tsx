@@ -21,7 +21,8 @@ import {
   TableCell,
   Badge,
 } from '@/components/ui';
-import { Plus, Trash2 } from 'lucide-react';
+import InvoicePrint, { type PrintableInvoice } from './InvoicePrint';
+import { Plus, Printer, Trash2 } from 'lucide-react';
 
 interface InvoiceLine {
   productId: string;
@@ -30,6 +31,7 @@ interface InvoiceLine {
 }
 
 export default function InvoicesPage() {
+  const [printing, setPrinting] = useState<PrintableInvoice | null>(null);
   const router = useRouter();
   const queryClient = useQueryClient();
   const { user, _hasHydrated } = useAuthStore();
@@ -177,7 +179,11 @@ export default function InvoicesPage() {
                       {formatCurrency(inv.totalAmount)}
                     </TableCell>
                     <TableCell className="text-right">
+                      <Button variant="outline" size="sm" onClick={() => setPrinting(inv)}>
+                        <Printer className="w-4 h-4 mr-1" /> Cetak
+                      </Button>
                       <Button
+                        aria-label="Hapus invoice"
                         variant="ghost"
                         size="sm"
                         onClick={() => {
@@ -204,6 +210,7 @@ export default function InvoicesPage() {
         </CardContent>
       </Card>
 
+      {printing && <InvoicePrint invoice={printing} userId={user.id} close={() => setPrinting(null)} />}
       <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="Buat invoice" size="lg">
         <form onSubmit={handleSubmit} className="space-y-4">
           <Select
