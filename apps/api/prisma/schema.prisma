@@ -191,6 +191,7 @@ model PurchaseOrderItem {
   productId          String
   quantity           Int
   unitPrice          Float
+  unitsPerCarton     Int     @default(1)
   volumePerCartonM3  Float?
   volumeAllCartonM3  Float?
 
@@ -229,6 +230,8 @@ model ProductionOrder {
   quantity      Int
   status        ProductionStatus @default(PENDING)
   scheduledDate DateTime?
+  plannedEndDate DateTime?
+  notes          String? @db.Text
   completedDate DateTime?
   materialCost  Float    @default(0)
   laborCost     Float    @default(0)

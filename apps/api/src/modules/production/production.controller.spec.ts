@@ -300,7 +300,7 @@ describe('ProductionController', () => {
     it('should create purchase order', async () => {
       const dto = {
         supplierId: 'supplier-1',
-        items: [{ productId: 'prod-1', quantity: 10, unitPrice: 100 }],
+        items: [{ productId: 'prod-1', quantity: 10, unitsPerCarton: 12, unitPrice: 100 }],
       };
       const po = {
         ...createTestPurchaseOrder(),

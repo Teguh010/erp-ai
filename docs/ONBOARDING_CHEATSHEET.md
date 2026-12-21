@@ -32,6 +32,6 @@ PO Kardus Box → Received → Sales Krupuk Tempe → Shipped
 
 ## Bantuan
 
-Bug UI produksi / Warehouse ID → admin + Swagger `/docs`
+Gudang tunggal dipilih otomatis. Stok masuk = jumlah karton × isi per karton.
 
 Panduan lengkap: [`NEW_EMPLOYEE_GUIDE.md`](./NEW_EMPLOYEE_GUIDE.md)

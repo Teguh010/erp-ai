@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service';
 import { InventoryService } from '../inventory/inventory.service';
@@ -137,6 +137,10 @@ export class ProductionService {
   async createProductionOrder(dto: CreateProductionOrderDto) {
     const { bomId, quantity, scheduledDate } = dto;
 
+    if (scheduledDate && dto.plannedEndDate && new Date(dto.plannedEndDate) < new Date(scheduledDate)) {
+      throw new BadRequestException('Tanggal selesai mendahului tanggal mulai');
+    }
+
     // Verify BOM exists
     await this.getBOMById(bomId);
 
@@ -144,6 +148,8 @@ export class ProductionService {
       data: {
         bomId,
         quantity,
+        plannedEndDate: dto.plannedEndDate ? new Date(dto.plannedEndDate) : null,
+        notes: dto.notes,
         scheduledDate: scheduledDate ? new Date(scheduledDate) : null,
       },
       include: {
@@ -431,6 +437,9 @@ export class ProductionService {
   async createPurchaseOrder(dto: CreatePurchaseOrderDto) {
     const { supplierId, items, title, expectedDeliveryDate, notes } = dto;
 
+    if (items.some(item => item.quantity * item.unitsPerCarton > 2147483647)) {
+      throw new BadRequestException('Jumlah stok melebihi batas');
+    }
     const totalAmount = items.reduce(
       (sum, item) => sum + item.quantity * item.unitPrice,
       0,
@@ -454,6 +463,7 @@ export class ProductionService {
               productId: item.productId,
               quantity: item.quantity,
               unitPrice: item.unitPrice,
+              unitsPerCarton: item.unitsPerCarton,
               volumePerCartonM3: item.volumePerCartonM3 ?? null,
               volumeAllCartonM3,
             };
@@ -462,7 +472,7 @@ export class ProductionService {
       },
       include: {
         supplier: true,
-        items: { include: { product: true } },
+        items: { include: { product: { include: { unit: true } } } },
       },
     });
   }
@@ -471,7 +481,7 @@ export class ProductionService {
     return this.prisma.purchaseOrder.findMany({
       include: {
         supplier: true,
-        items: { include: { product: true } },
+        items: { include: { product: { include: { unit: true } } } },
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -482,7 +492,7 @@ export class ProductionService {
       where: { id },
       include: {
         supplier: true,
-        items: { include: { product: true } },
+        items: { include: { product: { include: { unit: true } } } },
       },
     });
     if (!po) throw new PurchaseOrderNotFoundException(id);
@@ -497,16 +507,25 @@ export class ProductionService {
   ) {
     const po = await this.getPurchaseOrderById(id);
 
-    // If receiving goods, use transaction for atomic stock updates
-    if (dto.status === POStatus.RECEIVED && warehouseId && userId) {
+    if (po.status === POStatus.RECEIVED) {
+      throw new BadRequestException('PO sudah diterima');
+    }
+    if (dto.status === POStatus.RECEIVED) {
+      if (!warehouseId || !userId) throw new BadRequestException('Gudang dan pengguna wajib diisi');
       return this.prisma.$transaction(async (tx) => {
+        // Claim this status transition before posting inventory, even on concurrent receipts.
+        const received = await tx.purchaseOrder.update({
+          where: { id, status: po.status },
+          data: { status: dto.status },
+          include: { supplier: true, items: { include: { product: { include: { unit: true } } } } },
+        });
         for (const item of po.items) {
           await this.inventoryService.createStockMovement(
             {
               productId: item.productId,
               warehouseId,
               type: MovementType.INBOUND,
-              quantity: item.quantity,
+              quantity: item.quantity * item.unitsPerCarton,
               referenceId: po.id,
             },
             userId,
@@ -514,18 +533,14 @@ export class ProductionService {
           );
         }
 
-        return tx.purchaseOrder.update({
-          where: { id },
-          data: { status: dto.status },
-          include: { supplier: true, items: { include: { product: true } } },
-        });
+        return received;
       });
     }
 
     return this.prisma.purchaseOrder.update({
-      where: { id },
+      where: { id, status: po.status },
       data: { status: dto.status },
-      include: { supplier: true, items: { include: { product: true } } },
+      include: { supplier: true, items: { include: { product: { include: { unit: true } } } } },
     });
   }
 

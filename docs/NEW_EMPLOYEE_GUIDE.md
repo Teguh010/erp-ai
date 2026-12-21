@@ -132,8 +132,8 @@ Stok berubah melalui:
 | 2 | Stok bahan | Inventory → Stok bahan → perhatikan item seperti Kardus Box |
 | 3 | Stok produk jadi | Inventory → Stok produk jadi → Krupuk Tempe, Sambel Bawang |
 | 4 | BOM | Production → BOM → lihat resep Krupuk Tempe |
-| 5 | Buat PO | Supply Chain → Purchase Orders → item Kardus Box +100 |
-| 6 | Terima barang | Status: Approved → **Received** + pilih **gudang** |
+| 5 | Buat PO | Supply Chain → Purchase Orders → Kardus Box, 10 karton × 10 Pcs = 100 Pcs |
+| 6 | Terima barang | Status: Approved → **Received** + cek gudang otomatis |
 | 7 | Verifikasi | Stok bahan Kardus Box naik; Movements ada **INBOUND** |
 | 8 | Sales | Sales → Orders → buat order Krupuk Tempe |
 | 9 | Kirim | Ubah status order menjadi **Shipped** |
@@ -151,7 +151,7 @@ Stok berubah melalui:
 
 1. Inventory → **Warehouses**
 2. Pastikan ada gudang (mis. **Gudang Utama**)
-3. Catat **ID gudang** jika diminta saat produksi (minta admin dari Prisma Studio atau dokumentasi internal)
+3. Gudang tunggal dipilih otomatis saat produksi dan penerimaan PO.
 
 ### 7.2 Daftarkan bahan
 
@@ -164,8 +164,8 @@ Stok berubah melalui:
 **Opsi A — Pembelian (disarankan):**
 
 1. Supply Chain → **Suppliers** (pilih atau buat supplier)
-2. **Purchase Orders** → buat PO → tambah item bahan + qty
-3. **Approved** → **Received** + pilih gudang
+2. **Purchase Orders** → buat PO → isi jumlah karton, isi per karton dan harga per karton, lalu klik **Add line**
+3. **Approved** → **Received** + cek gudang otomatis
 4. Cek **Stok bahan** dan **Movements**
 
 **Opsi B — Manual:**
@@ -182,27 +182,27 @@ Stok berubah melalui:
 ### 7.5 Buat BOM (resep)
 
 1. Production → **BOM** → buat BOM untuk produk jadi tadi
-2. Tambah setiap **material** + **qty per batch**
+2. Tambah setiap **material** + **jumlah per satuan hasil**
 3. Simpan
 
 ### 7.6 Order produksi
 
 1. Production → **Orders** → **New Order**
-2. Pilih produk / quantity sesuai layar
+2. Pilih produk dengan BOM dan isi jumlah hasil
 3. Simpan order
 
-> **Catatan trainer:** Jika pembuatan order gagal atau tombol **Start** tidak muncul, minta admin membuat order lewat **Swagger** (`POST /production/orders` dengan `bomId`). Hubungi tim pengembangan untuk perbaikan UI.
+> Jika produk tidak muncul, periksa apakah resepnya sudah memiliki bahan.
 
 ### 7.7 Mulai produksi (bahan keluar)
 
 1. Pada order: **Start** (status berubah ke dalam proses)
-2. Masukkan **Warehouse ID** gudang bahan
+2. Sistem menggunakan gudang yang tampil pada halaman produksi.
 3. Verifikasi: **Stok bahan** turun, **Movements** → PRODUCTION_USE
 
 ### 7.8 Selesaikan produksi (produk jadi masuk)
 
 1. **Complete** pada order yang sedang berjalan
-2. Masukkan **Warehouse ID** gudang barang jadi
+2. Sistem menggunakan gudang yang tampil pada halaman produksi.
 3. Verifikasi: **Stok produk jadi** naik, **Movements** → PRODUCTION_FINISH
 
 ### 7.9 Penjualan
@@ -234,9 +234,8 @@ Gunakan setelah setiap simulasi:
 | Gejala | Kemungkinan penyebab | Tindakan |
 |--------|----------------------|----------|
 | Produk baru tidak muncul di Stok | Belum ada transaksi stok | PO Received / Movement / Produksi |
-| Tombol Start produksi tidak ada | Ketidaksesuaian status di UI | Hubungi admin; gunakan Swagger |
-| Diminta Warehouse ID | UI meminta ID teknis | Minta admin salin ID gudang |
-| Create production gagal | Data BOM / bomId | Pastikan BOM ada; cek Swagger |
+| Start tidak tersedia | Status atau gudang | Cek status Pending dan nama gudang |
+| Produk tidak tersedia | Resep kosong | Cek Production → BOM |
 | Stok tidak turun saat jual | Status belum Shipped | Update status sales order |
 | Login gagal | API mati / CORS / akun salah | Hubungi IT |
 

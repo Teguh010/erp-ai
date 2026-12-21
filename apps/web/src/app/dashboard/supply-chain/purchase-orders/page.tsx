@@ -17,11 +17,13 @@ import {
   TableHead,
   TableCell,
 } from '@/components/ui';
+import { getApiErrorMessage } from '@/lib/utils';
 import { Plus, Eye, Trash2 } from 'lucide-react';
 
 interface OrderItem {
   productId: string;
   quantity: number;
+  unitsPerCarton: number;
   unitPrice: number;
   volumePerCartonM3?: number;
   /** Resolved total m³ for display */
@@ -50,7 +52,7 @@ function purchaseLineLabel(p: any | null | undefined, fallbackId?: string) {
   const unit = p.unit?.name;
   const name = p.name ?? '';
   const core = cat ? `${cat} — ${name}` : name;
-  return unit ? `${core}` : core;
+  return unit ? `${core} (${unit})` : core;
 }
 
 type POStatus = 'DRAFT' | 'APPROVED' | 'RECEIVED' | 'CANCELLED';
@@ -77,6 +79,7 @@ export default function PurchaseOrdersPage() {
   const [newItem, setNewItem] = useState({
     productId: '',
     quantity: '',
+    unitsPerCarton: '',
     unitPrice: '',
     volumePerCartonM3: '',
     volumeAllCartonM3: '',
@@ -121,6 +124,7 @@ export default function PurchaseOrdersPage() {
 
   const createMutation = useMutation({
     mutationFn: (data: any) => api.createPurchaseOrder(data),
+    onError: (error) => alert(getApiErrorMessage(error, 'Transaksi pembelian gagal')),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['purchaseOrders'] });
       setIsModalOpen(false);
@@ -131,10 +135,12 @@ export default function PurchaseOrdersPage() {
   const updateStatusMutation = useMutation({
     mutationFn: ({ id, status, warehouseId }: { id: string; status: string; warehouseId?: string }) =>
       api.updatePurchaseOrderStatus(id, status, warehouseId),
+    onError: (error) => alert(getApiErrorMessage(error, 'Transaksi pembelian gagal')),
     onSuccess: (res: any) => {
       const updated = res?.data;
       queryClient.invalidateQueries({ queryKey: ['purchaseOrders'] });
       queryClient.invalidateQueries({ queryKey: ['stock'] });
+      queryClient.invalidateQueries({ queryKey: ['movements'] });
       setReceiveModal(null);
       setSelectedOrder((prev: any) =>
         prev && updated && prev.id === updated.id ? { ...prev, ...updated } : prev
@@ -153,6 +159,7 @@ export default function PurchaseOrdersPage() {
     setNewItem({
       productId: '',
       quantity: '',
+      unitsPerCarton: '',
       unitPrice: '',
       volumePerCartonM3: '',
       volumeAllCartonM3: '',
@@ -162,7 +169,13 @@ export default function PurchaseOrdersPage() {
   const addItem = () => {
     if (!newItem.productId || !newItem.quantity || !newItem.unitPrice) return;
 
-    const qty = parseInt(newItem.quantity, 10);
+    const qty = Number(newItem.quantity);
+    const unitsPerCarton = Number(newItem.unitsPerCarton);
+    if (!Number.isInteger(qty) || qty < 1 || !Number.isInteger(unitsPerCarton) ||
+        unitsPerCarton < 1 || qty * unitsPerCarton > 2147483647) {
+      alert('Isi jumlah karton dan isi per karton dengan bilangan bulat positif yang valid.');
+      return;
+    }
     const unitPrice = parseFloat(newItem.unitPrice);
     const volPer =
       newItem.volumePerCartonM3.trim() !== '' ? parseFloat(newItem.volumePerCartonM3) : undefined;
@@ -181,6 +194,7 @@ export default function PurchaseOrdersPage() {
         {
           productId: newItem.productId,
           quantity: qty,
+          unitsPerCarton,
           unitPrice,
           volumePerCartonM3: volPer,
           volumeAllCartonM3,
@@ -191,6 +205,7 @@ export default function PurchaseOrdersPage() {
     setNewItem({
       productId: '',
       quantity: '',
+      unitsPerCarton: '',
       unitPrice: '',
       volumePerCartonM3: '',
       volumeAllCartonM3: '',
@@ -212,12 +227,14 @@ export default function PurchaseOrdersPage() {
       const row: {
         productId: string;
         quantity: number;
+        unitsPerCarton: number;
         unitPrice: number;
         volumePerCartonM3?: number;
         volumeAllCartonM3?: number;
       } = {
         productId: item.productId,
         quantity: item.quantity,
+        unitsPerCarton: item.unitsPerCarton,
         unitPrice: item.unitPrice,
       };
       if (item.volumePerCartonM3 != null) {
@@ -332,7 +349,7 @@ export default function PurchaseOrdersPage() {
                         options={PO_STATUS_OPTIONS}
                         className="min-w-[9.5rem] max-w-[11rem] text-sm py-1.5"
                         disabled={
-                          updateStatusMutation.isPending &&
+                          order.status === 'RECEIVED' || updateStatusMutation.isPending &&
                           updateStatusMutation.variables?.id === order.id
                         }
                       />
@@ -404,8 +421,8 @@ export default function PurchaseOrdersPage() {
           <div className="border rounded-lg p-4 space-y-3">
             <h4 className="font-medium">Line items</h4>
             <p className="text-xs text-gray-500">
-              Qty = jumlah karton. Isi <strong>Volume all (m³)</strong> hanya jika ingin override; kosongkan
-              untuk menghitung qty × volume per karton. Daftar item = bahan/kemasan (bukan barang jadi).
+              Stok masuk = jumlah karton × isi per karton. Isi 1 jika satuan stok adalah karton.
+              Kosongkan volume total untuk menghitungnya dari jumlah karton × volume per karton.
             </p>
 
             {formData.items.length > 0 && (
@@ -414,7 +431,7 @@ export default function PurchaseOrdersPage() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Bahan / item</TableHead>
-                      <TableHead className="text-right">Qty (carton)</TableHead>
+                      <TableHead className="text-right">Karton × isi = stok</TableHead>
                       <TableHead className="text-right">Price / carton</TableHead>
                       <TableHead className="text-right">m³ / carton</TableHead>
                       <TableHead className="text-right">m³ total</TableHead>
@@ -430,7 +447,7 @@ export default function PurchaseOrdersPage() {
                           <TableCell className="font-medium">
                             {purchaseLineLabel(product, item.productId)}
                           </TableCell>
-                          <TableCell className="text-right">{item.quantity}</TableCell>
+                          <TableCell className="text-right">{item.quantity} × {item.unitsPerCarton} = {item.quantity * item.unitsPerCarton}</TableCell>
                           <TableCell className="text-right">{formatCurrency(item.unitPrice)}</TableCell>
                           <TableCell className="text-right">{formatM3(item.volumePerCartonM3)}</TableCell>
                           <TableCell className="text-right">{formatM3(item.volumeAllCartonM3)}</TableCell>
@@ -454,11 +471,11 @@ export default function PurchaseOrdersPage() {
             )}
 
             <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-              <div className="md:col-span-9">
+              <div className="md:col-span-6">
                 <Select
                   label="Bahan / item"
                   value={newItem.productId}
-                  onChange={(e) => setNewItem({ ...newItem, productId: e.target.value })}
+                  onChange={(e) => setNewItem({ ...newItem, productId: e.target.value, unitsPerCarton: '' })}
                   options={[
                     { value: '', label: 'Pilih bahan atau item…' },
                     ...products.map((p: any) => ({
@@ -476,6 +493,15 @@ export default function PurchaseOrdersPage() {
                   value={newItem.quantity}
                   onChange={(e) => setNewItem({ ...newItem, quantity: e.target.value })}
                   className="min-w-0"
+                />
+              </div>
+              <div className="md:col-span-3">
+                <Input
+                  label={`Isi / karton (${products.find((p: any) => p.id === newItem.productId)?.unit?.name ?? 'unit stok'})`}
+                  type="number" min={1} step={1}
+                  placeholder="Contoh 12"
+                  value={newItem.unitsPerCarton}
+                  onChange={(e) => setNewItem({ ...newItem, unitsPerCarton: e.target.value })}
                 />
               </div>
               <div className="md:col-span-4">
@@ -580,7 +606,7 @@ export default function PurchaseOrdersPage() {
                   onChange={(e) => proceedPOStatusChange(selectedOrder, e.target.value as POStatus)}
                   options={PO_STATUS_OPTIONS}
                   disabled={
-                    updateStatusMutation.isPending &&
+                    selectedOrder.status === 'RECEIVED' || updateStatusMutation.isPending &&
                     updateStatusMutation.variables?.id === selectedOrder.id
                   }
                 />
@@ -600,7 +626,7 @@ export default function PurchaseOrdersPage() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Bahan / item</TableHead>
-                      <TableHead className="text-right">Qty (carton)</TableHead>
+                      <TableHead className="text-right">Karton × isi = stok</TableHead>
                       <TableHead className="text-right">Price / carton</TableHead>
                       <TableHead className="text-right">m³ / carton</TableHead>
                       <TableHead className="text-right">m³ total</TableHead>
@@ -611,7 +637,7 @@ export default function PurchaseOrdersPage() {
                     {selectedOrder.items.map((item: any) => (
                       <TableRow key={item.id}>
                         <TableCell>{purchaseLineLabel(item.product)}</TableCell>
-                        <TableCell className="text-right">{item.quantity}</TableCell>
+                        <TableCell className="text-right">{item.quantity} × {item.unitsPerCarton} = {item.quantity * item.unitsPerCarton}</TableCell>
                         <TableCell className="text-right">{formatCurrency(item.unitPrice)}</TableCell>
                         <TableCell className="text-right">{formatM3(item.volumePerCartonM3)}</TableCell>
                         <TableCell className="text-right">{formatM3(item.volumeAllCartonM3)}</TableCell>
@@ -635,15 +661,21 @@ export default function PurchaseOrdersPage() {
       <Modal
         isOpen={!!receiveModal}
         onClose={() => setReceiveModal(null)}
-        title="Receive goods — select warehouse"
+        title="Konfirmasi penerimaan barang"
         size="md"
       >
         {receiveModal && (
           <div className="space-y-4">
             <p className="text-sm text-gray-600">
-              Stock will be increased for each line item in this PO at the chosen warehouse.
+              Stok yang akan masuk ke gudang:
+              {receiveModal.order.items.map((item: any) => (
+                <span className="block" key={item.id}>
+                  {item.product.name}: {item.quantity} × {item.unitsPerCarton} = {item.quantity * item.unitsPerCarton} {item.product.unit?.name}
+                </span>
+              ))}
             </p>
             <Select
+              disabled={warehouses.length === 1}
               label="Warehouse"
               value={receiveModal.warehouseId}
               onChange={(e) =>

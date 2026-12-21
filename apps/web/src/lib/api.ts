@@ -344,9 +344,9 @@ class ApiClient {
   }
 
   async createProductionOrder(data: {
-    productId: string;
+    bomId: string;
     quantity: number;
-    plannedStartDate?: string;
+    scheduledDate?: string;
     plannedEndDate?: string;
     notes?: string;
   }) {
@@ -496,6 +496,7 @@ class ApiClient {
       productId: string;
       quantity: number;
       unitPrice: number;
+      unitsPerCarton: number;
       volumePerCartonM3?: number;
       volumeAllCartonM3?: number;
     }[];

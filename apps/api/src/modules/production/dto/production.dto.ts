@@ -59,6 +59,14 @@ export class CreateProductionOrderDto {
   @IsDateString()
   @IsOptional()
   scheduledDate?: string;
+
+  @IsOptional()
+  @IsDateString()
+  plannedEndDate?: string;
+
+  @IsOptional()
+  @IsString()
+  notes?: string;
 }
 
 export class UpdateProductionOrderDto {
@@ -107,6 +115,11 @@ export class PurchaseOrderItemDto {
   @Min(1)
   @Type(() => Number)
   quantity: number;
+
+  @IsInt()
+  @Min(1)
+  @Type(() => Number)
+  unitsPerCarton: number;
 
   /** Price per carton (IDR) */
   @IsNumber()

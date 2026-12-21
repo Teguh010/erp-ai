@@ -260,6 +260,8 @@ describe('ProductionService', () => {
           bomId: 'bom-1',
           quantity: 100,
           scheduledDate: '2026-04-01',
+          plannedEndDate: '2026-04-02',
+          notes: 'Batch 1',
         };
         const bom = {
           ...createTestBOM(),
@@ -278,7 +280,9 @@ describe('ProductionService', () => {
         const result = await service.createProductionOrder(dto);
 
         expect(result).toBeDefined();
-        expect(prisma.productionOrder.create).toHaveBeenCalled();
+        expect(prisma.productionOrder.create).toHaveBeenCalledWith(expect.objectContaining({
+          data: { ...dto, scheduledDate: new Date(dto.scheduledDate), plannedEndDate: new Date(dto.plannedEndDate) },
+        }));
       });
     });
 
@@ -441,31 +445,35 @@ describe('ProductionService', () => {
         };
 
         prisma.productionOrder.findUnique.mockResolvedValue(order);
-        prisma.product.findUnique
-          .mockResolvedValueOnce({
-            id: 'finished-product-1',
-            name: 'Finished',
-            category: { name: 'Barang Jadi' },
-            bom: {
-              items: [
-                {
-                  materialId: 'mat-1',
-                  quantity: 2,
-                  material: {
-                    id: 'mat-1',
-                    name: 'Bahan',
-                    purchasePrice: 100,
-                    category: { name: 'Bahan Baku' },
-                    bom: null,
-                  },
+        const productWithBom = {
+          ...createTestProduct(),
+          id: 'finished-product-1',
+          name: 'Finished',
+          category: { name: 'Barang Jadi' },
+          bom: {
+            items: [
+              {
+                materialId: 'mat-1',
+                quantity: 2,
+                material: {
+                  id: 'mat-1',
+                  name: 'Bahan',
+                  purchasePrice: 100,
+                  category: { name: 'Bahan Baku' },
+                  bom: null,
                 },
-              ],
-            },
-          })
-          .mockResolvedValueOnce({
-            id: 'finished-product-1',
-            category: { name: 'Barang Jadi' },
-          });
+              },
+            ],
+          },
+        };
+        const productWithCategory = {
+          ...createTestProduct(),
+          id: 'finished-product-1',
+          category: { name: 'Barang Jadi' },
+        };
+        prisma.product.findUnique
+          .mockResolvedValueOnce(productWithBom)
+          .mockResolvedValueOnce(productWithCategory);
         prisma.packagingReport.findMany.mockResolvedValue([]);
         prisma.productionOrder.update.mockResolvedValue({
           ...order,
@@ -602,8 +610,8 @@ describe('ProductionService', () => {
         const dto = {
           supplierId: 'supplier-1',
           items: [
-            { productId: 'prod-1', quantity: 10, unitPrice: 100 },
-            { productId: 'prod-2', quantity: 5, unitPrice: 200 },
+            { productId: 'prod-1', quantity: 10, unitsPerCarton: 12, unitPrice: 100 },
+            { productId: 'prod-2', quantity: 5, unitsPerCarton: 1, unitPrice: 200 },
           ],
         };
         const expectedTotal = 10 * 100 + 5 * 200; // 2000
@@ -698,6 +706,13 @@ describe('ProductionService', () => {
         expect(result.status).toBe('APPROVED');
       });
 
+      it('rejects a repeated receipt without increasing inventory', async () => {
+        prisma.purchaseOrder.findUnique.mockResolvedValue(createTestPurchaseOrder({ status: 'RECEIVED' }));
+        await expect(service.updatePurchaseOrderStatus('purchase-1',
+          { status: POStatus.RECEIVED }, 'warehouse-1', 'user-1')).rejects.toThrow('PO sudah diterima');
+        expect(inventoryService.createStockMovement).not.toHaveBeenCalled();
+      });
+
       it('should create stock movements when status is RECEIVED', async () => {
         const po = {
           ...createTestPurchaseOrder({ status: 'APPROVED' }),
@@ -707,6 +722,7 @@ describe('ProductionService', () => {
               id: 'poi-1',
               productId: 'prod-1',
               quantity: 20,
+              unitsPerCarton: 12,
               unitPrice: 100,
               product: createTestProduct(),
             },
@@ -730,7 +746,7 @@ describe('ProductionService', () => {
           expect.objectContaining({
             productId: 'prod-1',
             type: 'INBOUND',
-            quantity: 20,
+            quantity: 240,
           }),
           'user-1',
           prisma, // transaction client
