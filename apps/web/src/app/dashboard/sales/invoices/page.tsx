@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/store/auth';
-import { formatCurrency, formatDate } from '@/lib/utils';
+import { formatCurrency, formatDate, getApiErrorMessage } from '@/lib/utils';
 import {
   Card,
   CardContent,
@@ -35,6 +35,8 @@ export default function InvoicesPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { user, _hasHydrated } = useAuthStore();
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [formData, setFormData] = useState({
     customerId: '',
@@ -57,7 +59,7 @@ export default function InvoicesPage() {
     enabled: user?.role === 'SUPER_ADMIN',
   });
 
-  const { data: customersData } = useQuery({
+  const { data: customersData, error: customerError } = useQuery({
     queryKey: ['customers'],
     queryFn: () => api.getCustomers(),
     enabled: user?.role === 'SUPER_ADMIN',
@@ -79,7 +81,10 @@ export default function InvoicesPage() {
 
   const createMutation = useMutation({
     mutationFn: (data: Parameters<typeof api.createInvoice>[0]) => api.createInvoice(data),
-    onSuccess: () => {
+    onError: (err) => setError('Gagal menyimpan invoice. ' + getApiErrorMessage(err)),
+    onSuccess: (response) => {
+      setSuccess(`Invoice ${response.data?.number ?? ''} berhasil disimpan.`);
+      setError('');
       queryClient.invalidateQueries({ queryKey: ['invoices'] });
       setIsModalOpen(false);
       setFormData({
@@ -106,15 +111,22 @@ export default function InvoicesPage() {
   }
 
   const addItem = () => {
-    if (!newItem.productId || !newItem.quantity || !newItem.unitPrice) return;
+    const quantity = Number(newItem.quantity);
+    const unitPrice = Number(newItem.unitPrice);
+    if (!newItem.productId || !Number.isInteger(quantity) || quantity < 1 ||
+        !newItem.unitPrice || !Number.isFinite(unitPrice) || unitPrice < 0) {
+      setError('Pilih produk, isi Qty dengan bilangan bulat positif dan isi harga satuan.');
+      return;
+    }
+    setError('');
     setFormData({
       ...formData,
       items: [
         ...formData.items,
         {
           productId: newItem.productId,
-          quantity: parseInt(newItem.quantity, 10),
-          unitPrice: parseFloat(newItem.unitPrice),
+          quantity,
+          unitPrice,
         },
       ],
     });
@@ -125,7 +137,20 @@ export default function InvoicesPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.customerId || formData.items.length === 0) return;
+    if (createMutation.isPending) return;
+    if (!customers.some((c: { id: string }) => c.id === formData.customerId)) {
+      setError('Pilih customer terlebih dahulu.');
+      return;
+    }
+    if (!formData.date) {
+      setError('Isi tanggal invoice.');
+      return;
+    }
+    if (!formData.items.length || newItem.productId || newItem.quantity || newItem.unitPrice) {
+      setError('Lengkapi item dan klik Tambah baris sebelum menyimpan invoice.');
+      return;
+    }
+    setError('');
     createMutation.mutate({
       customerId: formData.customerId,
       date: formData.date,
@@ -142,12 +167,13 @@ export default function InvoicesPage() {
           <h1 className="text-2xl font-bold text-gray-900">Invoice</h1>
           <p className="text-gray-500">Input invoice — hanya Super Admin</p>
         </div>
-        <Button onClick={() => setIsModalOpen(true)}>
+        <Button onClick={() => { setSuccess(''); setError(''); setIsModalOpen(true); }}>
           <Plus className="w-4 h-4 mr-2" />
           Buat invoice
         </Button>
       </div>
 
+      {success && <p role="status" className="rounded-lg bg-green-50 p-3 text-green-800">{success}</p>}
       <Card>
         <CardContent className="p-0">
           {isLoading ? (
@@ -212,12 +238,20 @@ export default function InvoicesPage() {
 
       {printing && <InvoicePrint invoice={printing} userId={user.id} close={() => setPrinting(null)} />}
       <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="Buat invoice" size="lg">
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form noValidate onSubmit={handleSubmit} className="max-h-[70vh] overflow-y-auto space-y-4 px-1 pb-1">
           <Select
+            id="invoice-customer"
             label="Customer"
             value={formData.customerId}
-            onChange={(e) => setFormData({ ...formData, customerId: e.target.value })}
-            options={customers.map((c: any) => ({ value: c.id, label: c.name }))}
+            onChange={(e) => {
+              setError('');
+              setFormData({ ...formData, customerId: e.target.value });
+            }}
+            options={[
+              { value: '', label: 'Pilih customer…' },
+              ...customers.map((c: { id: string; name: string }) => ({ value: c.id, label: c.name })),
+            ]}
+            error={customerError ? getApiErrorMessage(customerError) : undefined}
             required
           />
           <Input
@@ -291,6 +325,7 @@ export default function InvoicesPage() {
             <p className="text-sm font-semibold">Total: {formatCurrency(total)}</p>
           </div>
 
+          {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>
               Batal
