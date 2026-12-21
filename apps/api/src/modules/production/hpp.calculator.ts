@@ -117,13 +117,13 @@ export async function computeProductStandardHpp(
   }
 
   const warnings: string[] = [];
-  const visited = new Set<string>();
+  const ancestors = new Set([productId]);
   const lines: HppLineItem[] = [];
   let materialUnitCost = 0;
 
   for (const item of product.bom.items) {
     const { unitPrice, priceSource, lineWarnings } =
-      await resolveMaterialUnitPrice(prisma, item.materialId, visited);
+      await resolveMaterialUnitPrice(prisma, item.materialId, ancestors);
     warnings.push(...lineWarnings);
 
     const subtotal = item.quantity * unitPrice;
@@ -170,7 +170,7 @@ export async function computeProductStandardHpp(
 async function resolveMaterialUnitPrice(
   prisma: PrismaService,
   materialId: string,
-  visited: Set<string>,
+  ancestors: ReadonlySet<string>,
 ): Promise<{
   unitPrice: number;
   priceSource: 'purchase' | 'bom_standard';
@@ -178,10 +178,10 @@ async function resolveMaterialUnitPrice(
 }> {
   const lineWarnings: string[] = [];
 
-  if (visited.has(materialId)) {
+  if (ancestors.has(materialId)) {
     throw new BadRequestException('Resep BOM mengandung siklus bahan (circular BOM)');
   }
-  visited.add(materialId);
+
 
   const material = await prisma.product.findUnique({
     where: { id: materialId },
@@ -206,12 +206,13 @@ async function resolveMaterialUnitPrice(
 
   if (material.category.name === SEMI_FINISHED_CATEGORY && material.bom?.items?.length) {
     let sum = 0;
-    const childVisited = new Set(visited);
+    // Only ancestors on this branch form a cycle. Sibling recipes may share inputs.
+    const childAncestors = new Set(ancestors).add(materialId);
     for (const item of material.bom.items) {
       const child = await resolveMaterialUnitPrice(
         prisma,
         item.materialId,
-        childVisited,
+        childAncestors,
       );
       lineWarnings.push(...child.lineWarnings);
       sum += item.quantity * child.unitPrice;

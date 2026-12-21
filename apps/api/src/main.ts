@@ -23,6 +23,8 @@ async function bootstrap() {
 
   // Invoice snapshots can include the resized company logo.
   app.use('/api/sales/invoices', json({ limit: '2mb' }));
+  // Nest detects the scoped jsonParser above and skips its global default.
+  app.use(json());
 
   // Security headers with helmet
   app.use(

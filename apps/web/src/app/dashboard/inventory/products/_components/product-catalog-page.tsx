@@ -78,7 +78,7 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
   const categories = categoriesData?.data || [];
   const units = unitsData?.data || [];
 
-  const { data: hppData, isLoading: hppLoading } = useQuery({
+  const { data: hppData, isLoading: hppLoading, error: hppError } = useQuery({
     queryKey: ['productHpp', hppProductId],
     queryFn: () => api.getProductHpp(hppProductId!),
     enabled: !!hppProductId,
@@ -443,7 +443,7 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
           </div>
         ) : (
           <p className="text-sm text-red-600">
-            Tidak bisa memuat HPP. Pastikan produk punya BOM lengkap.
+            {hppError ? getApiErrorMessage(hppError) : 'Data HPP tidak tersedia.'}
           </p>
         )}
       </Modal>
