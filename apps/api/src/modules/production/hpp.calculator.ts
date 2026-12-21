@@ -42,18 +42,10 @@ export async function laborUnitCostForDate(
     return { laborUnitCost: 0, laborConfigured: false };
   }
 
-  const dayStart = new Date(date);
-  dayStart.setHours(0, 0, 0, 0);
-  const dayEnd = new Date(date);
-  dayEnd.setHours(23, 59, 59, 999);
-
+  // PackagingReport.date is a MySQL DATE, represented at UTC midnight by Prisma.
+  const reportDate = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
   const reports = await prisma.packagingReport.findMany({
-    where: {
-      date: {
-        gte: dayStart,
-        lte: dayEnd,
-      },
-    },
+    where: { date: reportDate },
   });
 
   let totalLabor = 0;

@@ -1,3 +1,4 @@
+import { seedDemoPackaging } from './demo-packaging';
 import { seedDemoProducts } from './demo-products';
 import { PrismaClient } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
@@ -86,6 +87,10 @@ async function main() {
   }
 
   await prisma.$transaction(seedDemoProducts, { timeout: 30000 });
+
+  if (Number(process.env.LABOR_DAILY_RATE) > 0) {
+    await seedDemoPackaging(prisma);
+  }
 
   // ==================== SUPPLIERS ====================
   const suppliers = [
