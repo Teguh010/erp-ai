@@ -1,3 +1,4 @@
+import { json } from 'express';
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe, Logger } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
@@ -19,6 +20,9 @@ function parseCorsOrigins(): string[] {
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
   const app = await NestFactory.create(AppModule);
+
+  // Invoice snapshots can include the resized company logo.
+  app.use('/api/sales/invoices', json({ limit: '2mb' }));
 
   // Security headers with helmet
   app.use(

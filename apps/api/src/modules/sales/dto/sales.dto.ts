@@ -1,5 +1,14 @@
+import { CartonDto } from '../../inventory/dto/inventory.dto';
 import {
   IsString,
+  IsInt,
+  IsBoolean,
+  Min,
+  Max,
+  MaxLength,
+  Matches,
+  IsObject,
+  ArrayMinSize,
   IsNumber,
   IsOptional,
   IsEnum,
@@ -59,22 +68,30 @@ export class UpdateSalesOrderStatusDto {
 
 export class PatchSalesOrderMilestonesDto {
   @IsOptional()
-  @Transform(({ value }) => (value === '' || value === null ? undefined : value))
+  @Transform(({ value }) =>
+    value === '' || value === null ? undefined : value,
+  )
   @IsDateString()
   shippingDate?: string;
 
   @IsOptional()
-  @Transform(({ value }) => (value === '' || value === null ? undefined : value))
+  @Transform(({ value }) =>
+    value === '' || value === null ? undefined : value,
+  )
   @IsDateString()
   receivedDate?: string;
 
   @IsOptional()
-  @Transform(({ value }) => (value === '' || value === null ? undefined : value))
+  @Transform(({ value }) =>
+    value === '' || value === null ? undefined : value,
+  )
   @IsDateString()
   productReviewDate?: string;
 
   @IsOptional()
-  @Transform(({ value }) => (value === '' || value === null ? undefined : value))
+  @Transform(({ value }) =>
+    value === '' || value === null ? undefined : value,
+  )
   @IsDateString()
   poReceivedDate?: string;
 
@@ -98,18 +115,61 @@ export class CreateCustomerDto {
   phone?: string;
 }
 
+class IssuerDto {
+  @IsString() @Matches(/\S/) @MaxLength(160) name: string;
+  @IsOptional() @MaxLength(400) address?: string;
+  @IsOptional()
+  @MaxLength(1200000)
+  @Matches(/^(?:data:image\/png;base64,[a-zA-Z0-9+/]+=*)?$/)
+  logo?: string;
+  @IsOptional() @MaxLength(120) bank?: string;
+  @IsOptional() @MaxLength(120) account?: string;
+  @IsOptional() @MaxLength(120) holder?: string;
+  @IsOptional() @MaxLength(120) signer?: string;
+}
+
+class ShipmentDto {
+  @IsOptional() @MaxLength(400) address?: string;
+  @IsOptional() @MaxLength(120) attention?: string;
+  @IsOptional() @MaxLength(400) notify?: string;
+  @IsOptional() @IsDateString() date?: string;
+  @IsOptional() @MaxLength(120) loading?: string;
+  @IsOptional() @MaxLength(120) port?: string;
+  @IsOptional() @MaxLength(120) destination?: string;
+}
+
 export class CreateInvoiceItemDto {
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => CartonDto)
+  carton?: CartonDto;
+
   @IsString()
   productId: string;
 
-  @IsNumber()
+  @IsInt()
+  @Min(1)
+  @Max(2147483647)
   quantity: number;
 
   @IsNumber()
+  @Min(0)
   unitPrice: number;
 }
 
 export class CreateInvoiceDto {
+  @IsOptional() @IsBoolean() proforma?: boolean;
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => IssuerDto)
+  issuer?: IssuerDto;
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => ShipmentDto)
+  shipment?: ShipmentDto;
   @IsString()
   customerId: string;
 
@@ -128,6 +188,7 @@ export class CreateInvoiceDto {
   @IsString()
   notes?: string;
 
+  @ArrayMinSize(1)
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => CreateInvoiceItemDto)
@@ -156,6 +217,7 @@ export class UpdateInvoiceDto {
   notes?: string;
 
   @IsOptional()
+  @ArrayMinSize(1)
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => CreateInvoiceItemDto)

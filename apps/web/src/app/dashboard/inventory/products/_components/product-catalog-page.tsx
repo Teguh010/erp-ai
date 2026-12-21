@@ -3,7 +3,9 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
-import { formatCurrency } from '@/lib/utils';
+import CartonEditor from './CartonEditor';
+import type { Carton } from '@/lib/cartons';
+import { getApiErrorMessage, formatCurrency } from '@/lib/utils';
 import {
   Card,
   CardHeader,
@@ -31,6 +33,7 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [cartons, setCartons] = useState<Carton[]>([]);
   const [editingProduct, setEditingProduct] = useState<any>(null);
   const [formData, setFormData] = useState({
     name: '',
@@ -146,6 +149,9 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
   });
 
   const openModal = (product?: any) => {
+    setCartons(product?.cartons ?? []);
+    createMutation.reset();
+    updateMutation.reset();
     if (product) {
       setEditingProduct(product);
       setFormData({
@@ -177,6 +183,7 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
     e.preventDefault();
     const data = {
       ...formData,
+      cartons: variant === 'finished' ? cartons : undefined,
       purchasePrice:
         variant === 'semi-finished' ? 0 : parseFloat(formData.purchasePrice),
       salePrice:
@@ -314,7 +321,7 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
         title={editingProduct ? 'Ubah produk' : addLabel}
         size="lg"
       >
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="max-h-[70vh] overflow-y-auto space-y-4 px-1">
           <Input
             label="Nama"
             value={formData.name}
@@ -361,6 +368,10 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
               />
             )}
           </div>
+          {variant === 'finished' && <CartonEditor rows={cartons} change={setCartons} />}
+          {(createMutation.error || updateMutation.error) && <p role="alert" className="text-red-700">
+            {getApiErrorMessage(createMutation.error || updateMutation.error)}
+          </p>}
           <div className="flex justify-end gap-3 pt-4">
             <Button type="button" variant="outline" onClick={closeModal}>
               Batal

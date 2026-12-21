@@ -53,6 +53,7 @@ model Unit {
 }
 
 model Product {
+  cartons       Json?
   id            String    @id @default(uuid())
   name          String
   categoryId    String
@@ -384,6 +385,9 @@ enum InvoiceStatus {
 }
 
 model Invoice {
+  proforma     Boolean @default(false)
+  issuer       Json?
+  shipment     Json?
   id           String        @id @default(uuid())
   number       String        @unique
   date         DateTime      @db.Date
@@ -407,6 +411,9 @@ model Invoice {
 }
 
 model InvoiceItem {
+  carton      Json?
+  description String?
+  position    Int @default(0)
   id        String @id @default(uuid())
   invoiceId String
   productId String

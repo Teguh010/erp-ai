@@ -46,6 +46,15 @@ progress{width:100%;accent-color:#07675f}
 <li><b>Shipped</b> → isi tanggal pengiriman → <b>Confirm</b>. Stok berkurang di tahap ini. Jika awalnya 10 karton, sekarang tersisa 8.</li></ol>
 <label><input type="checkbox"> Di Inventory → Movements ada OUTBOUND 2 karton</label></section>
 <section class="step"><h2>5　Buat invoice</h2>
+<details><summary>Perlu proforma ekspor? Ikuti jalur ini</summary>
+<p><a href="/contoh-proforma.pdf" target="_blank" rel="noopener">Lihat contoh PDF dengan 8 baris produk</a></p>
+<ol>
+<li>Di <b>Inventory → Produk jadi</b>, klik ikon pensil pada produk lalu <b>Tambah kemasan</b>. Contoh JAWANI, 185 g, 12 pack, Rp17.500 per pack, lebar 52, panjang 39, tinggi 36 cm. Ulangi untuk varian lain, lalu simpan.</li>
+<li>Buka <b>Sales → Invoice → Buat invoice → Proforma Invoice (ekspor)</b>. Pilih pelanggan, tanggal dan status. Buka <b>Penerima &amp; pengiriman</b> untuk alamat, pelabuhan dan tujuan.</li>
+<li>Pilih produk dan kemasan. Isi 25 karton. Harga per pack boleh disesuaikan untuk pesanan ini. Klik <b>Tambah baris</b>. Contoh menghasilkan Rp210.000 per karton, Rp5.250.000 dan 1,83 m³.</li>
+<li>Klik <b>Pilih PT &amp; pratinjau</b>. Pilih atau isi PT, logo, rekening dan penanggung jawab. Periksa rincian, lalu klik <b>Simpan invoice</b>. Simpan profil jika ingin memakainya untuk invoice lain.</li>
+<li>Cari nomor PI di daftar, klik <b>Cetak → Cetak / Simpan PDF</b>. Proforma menyimpan salinan PT, kemasan dan harga. Mengubah profil cetak tidak mengubah salinan itu. Pembuatan proforma tidak mengurangi stok.</li>
+</ol></details>
 <p>Buka <b>Sales → Invoice → Buat invoice</b>. Salin rincian pesanan karena invoice dibuat terpisah.</p>
 <ol><li>Pilih <b>PT Maju Bersama</b> dan tanggal tagihan. Pilih <b>Issued</b> untuk tagihan yang diterbitkan. Gunakan <b>Paid</b> hanya jika sudah dibayar. Isi Catatan dengan nomor order.</li>
 <li>Pilih <b>Krupuk Tempe</b>, isi Qty <b>2</b> dan Harga <b>90000</b>. Klik <b>Tambah baris</b> meskipun hanya satu produk.</li>
@@ -56,7 +65,7 @@ progress{width:100%;accent-color:#07675f}
 <li>Pilih <b>PT baru / isi manual</b>, ketik nama PT penerbit dan unggah logo PNG, JPG atau WebP maksimal 2 MB. Klik <b>Simpan profil</b> jika ingin memakainya lagi di browser ini.</li>
 <li>Untuk PT lain, pilih <b>PT baru / isi manual</b> lagi. Untuk mengubah profil yang ada, pilih PT lalu klik <b>Perbarui profil</b> setelah mengedit. Untuk perubahan sekali cetak, lewati tombol simpan.</li>
 <li>Cocokkan nama dan logo penerbit, nomor invoice, pelanggan serta total Rp180.000. Klik <b>Cetak / Simpan PDF</b>, lalu pilih printer atau Save as PDF.</li></ol>
-<aside>Profil hanya tersimpan di browser ini untuk akun Anda. Setiap cetak ulang, pilih kembali PT yang sesuai. Simpan PDF untuk mengarsipkan tampilan saat diterbitkan.</aside>
+<aside>Untuk invoice biasa, daftar profil tersimpan di browser ini untuk akun Anda. Saat cetak ulang, pilih kembali PT yang sesuai. Simpan PDF untuk mengarsipkan tampilan saat diterbitkan.</aside>
 <p>Setelah pesanan benar-benar selesai, buka <b>Sales → Orders → Completed → Confirm</b>. Kolom <b>Received from buyer</b> opsional untuk barang yang diterima kembali dari pembeli. Terakhir klik <b>Logout</b>.</p>
 <label><input type="checkbox"> Tagihan tersimpan atau tercetak dan pesanan selesai</label></section>
 </main>

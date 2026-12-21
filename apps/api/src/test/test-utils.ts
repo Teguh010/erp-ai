@@ -63,6 +63,7 @@ export const createTestCategory = (overrides = {}) => ({
 });
 
 export const createTestProduct = (overrides = {}) => ({
+  cartons: null,
   id: 'product-1',
   name: 'Test Product',
   categoryId: 'category-1',

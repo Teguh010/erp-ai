@@ -1,3 +1,4 @@
+import type { Carton, Issuer, Shipment } from './cartons';
 import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'axios';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api';
@@ -142,6 +143,7 @@ class ApiClient {
   }
 
   async createProduct(data: {
+    cartons?: Carton[];
     name: string;
     categoryId: string;
     unitId: string;
@@ -153,6 +155,7 @@ class ApiClient {
   }
 
   async updateProduct(id: string, data: Partial<{
+    cartons?: Carton[];
     name: string;
     categoryId: string;
     unitId: string;
@@ -260,12 +263,15 @@ class ApiClient {
   }
 
   async createInvoice(data: {
+    proforma?: boolean;
+    issuer?: Issuer;
+    shipment?: Shipment;
     customerId: string;
     date: string;
     salesOrderId?: string;
     status?: 'DRAFT' | 'ISSUED' | 'PAID' | 'CANCELLED';
     notes?: string;
-    items: { productId: string; quantity: number; unitPrice: number }[];
+    items: { productId: string; quantity: number; unitPrice: number; carton?: Carton }[];
   }) {
     const response = await this.client.post('/sales/invoices', data);
     return response.data;

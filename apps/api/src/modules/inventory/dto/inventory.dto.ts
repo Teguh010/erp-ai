@@ -1,5 +1,11 @@
 import {
   IsString,
+  IsNumber,
+  IsArray,
+  ValidateNested,
+  MaxLength,
+  Max,
+  ArrayMaxSize,
   IsInt,
   IsOptional,
   IsUUID,
@@ -32,7 +38,27 @@ export class CreateUnitDto {
   name: string;
 }
 
-export class CreateProductDto {
+export class CartonDto {
+  [key: string]: string | number;
+  @IsString() @MaxLength(60) code: string;
+  @IsNumber() @Min(0.001) @Max(1000000) grams: number;
+  @IsInt() @Min(1) @Max(1000000) packs: number;
+  @IsInt() @Min(0) @Max(999999999999) price: number;
+  @IsNumber() @Min(0.001) @Max(10000) width: number;
+  @IsNumber() @Min(0.001) @Max(10000) length: number;
+  @IsNumber() @Min(0.001) @Max(10000) height: number;
+}
+
+class ProductPackagingDto {
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(100)
+  @ValidateNested({ each: true })
+  @Type(() => CartonDto)
+  cartons?: CartonDto[];
+}
+
+export class CreateProductDto extends ProductPackagingDto {
   @IsString()
   name: string;
 
@@ -50,7 +76,7 @@ export class CreateProductDto {
   salePrice?: number;
 }
 
-export class UpdateProductDto {
+export class UpdateProductDto extends ProductPackagingDto {
   @IsString()
   @IsOptional()
   name?: string;

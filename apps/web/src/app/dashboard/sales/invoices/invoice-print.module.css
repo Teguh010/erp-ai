@@ -18,10 +18,10 @@
 }
 .controls { padding: 24px; background: #f1f5f9; display: grid; gap: 14px; align-content: start; }
 .paper { padding: clamp(16px, 4vw, 48px); font-size: 14px; overflow-wrap: anywhere; }
-.paper header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 3px solid; padding-bottom: 20px; }
-.paper img { max-width: 120px; max-height: 72px; object-fit: contain; }
+.paper header { display: flex; align-items: center; break-inside: avoid; justify-content: space-between; gap: 16px; border-bottom: 3px solid; padding-bottom: 8px; }
+.paper img { max-width: min(30%, 120px); max-height: 72px; object-fit: contain; }
 .paper strong { font-size: 20px; }
-.paper h1 { font-size: 26px; letter-spacing: .1em; }
+.paper h1 { font-size: 22px; font-weight: 700; text-align: right; margin-top: 16px; }
 .paper table { width: 100%; }
 .paper td, .paper th { text-align: right; border-bottom: 1px solid #cbd5e1; padding: 10px 4px; }
 .paper td:first-child, .paper th:first-child { text-align: left; }
@@ -33,5 +33,33 @@
 @media print {
   :global(body):has(> .overlay) > :not(.overlay), .controls { display: none !important; }
   .overlay, .panel, .paper { display: block; position: static; padding: 0; overflow: visible; background: white; }
-  .paper { font-size: 10pt; }
+  .paper {
+    color: black;
+    font-size: 10pt;
+    padding: 14mm 12mm;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+}
+.export { color: black; font: 11px/1.4 Arial, sans-serif; }
+.parties, .terms { margin: 20px 0; display: grid; grid-template-columns: 46% 46%; justify-content: space-between; break-inside: avoid; }
+.parties h3 { font-weight: bold; border-bottom: 1px solid; margin-bottom: 4px; }
+.export table { border-collapse: collapse; table-layout: fixed; font-size: 10px; }
+.export table :is(td, th) { border: 1px solid black; text-align: center; padding: 4px 2px; }
+.export table .totals td:first-child { background: white; border: none; }
+.export table tr td:first-child { text-align: center; }
+.export table tbody:not(.totals) td:nth-child(3) { text-align: left; }
+.export thead { display: table-header-group; border-bottom: 2px solid; }
+.export thead, .totals { background: #fff1c9; font-weight: bold; print-color-adjust: exact; }
+.terms { font-size: 12px; white-space: pre-line; }
+.bank { background: #f5f5f5; border: 1px solid #7995ad; padding: 8px; }
+.signature { break-inside: avoid; font-size: 12px; font-weight: bold; }
+@media screen and (max-width: 720px) {
+  .export { min-width: 665px; }
+  .paper { overflow-x: auto; }
+}
+@media print {
+  .export table { font-size: 7.5pt; }
+  .export table td:nth-child(10) { font-size: 7pt; }
+  .export { font-size: 9pt; }
 }
