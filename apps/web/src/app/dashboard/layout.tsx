@@ -6,11 +6,11 @@ import Link from 'next/link';
 import { useAuthStore } from '@/store/auth';
 import { cn } from '@/lib/utils';
 import {
+  BookOpen,
   LayoutDashboard,
   Package,
   Factory,
   Truck,
-  Bot,
   LogOut,
   Menu,
   X,
@@ -89,7 +89,6 @@ const navigation: NavItem[] = [
       },
     ],
   },
-  { name: 'AI Assistant', href: '/dashboard/ai', icon: <Bot className="w-5 h-5" /> },
 ];
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
@@ -228,6 +227,15 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
               )}
             </div>
           ))}
+          <a
+            href="/PANDUAN_PEMULA.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg text-gray-700 hover:bg-gray-100"
+          >
+            <BookOpen className="w-5 h-5" />
+            Panduan Pemula
+          </a>
         </nav>
 
         {/* User section */}
