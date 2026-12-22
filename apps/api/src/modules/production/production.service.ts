@@ -358,6 +358,7 @@ export class ProductionService {
         date: string;
         productId: string;
         productName: string;
+        demo: boolean;
         totalQty: number;
         totalHpp: number;
         salePrice: number | null;
@@ -369,9 +370,11 @@ export class ProductionService {
       if (!o.completedDate) continue;
       const product = o.bom.product;
       const day = o.completedDate.toISOString().slice(0, 10);
-      const key = `${day}:${product.id}`;
+      const demo = o.notes?.startsWith('[DEMO HPP]') ?? false;
+      const key = `${day}:${product.id}:${demo}`;
       const cur = grouped.get(key) ?? {
         date: day,
+        demo,
         productId: product.id,
         productName: product.name,
         totalQty: 0,

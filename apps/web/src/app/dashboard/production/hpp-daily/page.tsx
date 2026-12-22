@@ -22,6 +22,7 @@ import {
 export default function DailyHppPage() {
   const [filterFrom, setFilterFrom] = useState('');
   const [filterTo, setFilterTo] = useState('');
+  const [showDemo, setShowDemo] = useState(true);
   const [productId, setProductId] = useState('');
 
   const { data: productsData } = useQuery({
@@ -43,9 +44,14 @@ export default function DailyHppPage() {
       }),
   });
 
-  const rows = Array.isArray(reportData?.data)
+  const report = Array.isArray(reportData?.data)
     ? reportData.data
     : reportData?.data?.data ?? [];
+
+  const rows = showDemo ? report : report.filter((row: { demo?: boolean }) => !row.demo);
+  const hasDemo = report.some((row: { demo?: boolean }) => row.demo);
+  const options = new Map<string,string>(products.map((p: {id:string; name:string}) => [p.id,p.name]));
+  for (const row of report) options.set(row.productId, row.productName);
 
   return (
     <div className="space-y-6">
@@ -71,12 +77,16 @@ export default function DailyHppPage() {
                 value={productId}
                 onChange={(e) => setProductId(e.target.value)}
                 options={[
-                  { value: '', label: 'Semua produk jadi' },
-                  ...products.map((p: any) => ({ value: p.id, label: p.name })),
+                  { value: '', label: 'Semua produk' },
+                  ...Array.from(options, ([value,label]) => ({ value, label })),
                 ]}
               />
             </div>
           </div>
+          {hasDemo && <label className="mt-3 flex items-center gap-2 text-sm text-gray-600">
+            <input type="checkbox" checked={showDemo} onChange={e => setShowDemo(e.target.checked)} />
+            Tampilkan DEMO · Biaya simulasi dihitung terpisah dari produksi aktual.
+          </label>}
         </CardHeader>
         <CardContent className="p-0">
           {isLoading ? (
@@ -98,9 +108,9 @@ export default function DailyHppPage() {
               </TableHeader>
               <TableBody>
                 {rows.map((row: any) => (
-                  <TableRow key={`${row.date}-${row.productId}`}>
+                  <TableRow key={`${row.date}-${row.productId}-${row.demo}`}>
                     <TableCell>{formatDate(row.date)}</TableCell>
-                    <TableCell className="font-medium">{row.productName}</TableCell>
+                    <TableCell className="font-medium">{row.productName} {row.demo && <Badge variant="info">DEMO</Badge>}</TableCell>
                     <TableCell className="text-right">{row.totalQty}</TableCell>
                     <TableCell className="text-right">
                       {formatCurrency(row.hppHarian ?? 0)}
