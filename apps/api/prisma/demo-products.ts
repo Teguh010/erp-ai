@@ -177,7 +177,6 @@ export async function seedDemoProducts(prisma: Prisma.TransactionClient) {
   const stock: Record<string, number> = {
     'Plastik Klip Kemasan': 1200,
     'Kardus Box': 250,
-    'Krupuk Mentah': 20,
   };
   const rows: Prisma.ProductUncheckedCreateInput[] = [
     ...procurementRows.map((row) => ({
@@ -206,8 +205,10 @@ export async function seedDemoProducts(prisma: Prisma.TransactionClient) {
       });
     }
     products[row.name] = product.id;
-    const quantity =
-      row.categoryId === categoryMap['Barang Jadi'] ? 0 : (stock[row.name] ?? 40);
+    const isManufactured =
+      row.categoryId === categoryMap['Barang Jadi'] ||
+      row.categoryId === categoryMap['Barang Setengah Jadi'];
+    const quantity = isManufactured ? 0 : (stock[row.name] ?? 40);
     const key = { productId: product.id, warehouseId: warehouse.id };
     await prisma.stock.upsert({
       where: { productId_warehouseId: key },
