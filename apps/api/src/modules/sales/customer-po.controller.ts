@@ -1,3 +1,4 @@
+import { applyCartonWeight } from '../inventory/carton-weight';
 import {
   BadRequestException,
   Body,
@@ -18,6 +19,7 @@ import {
   IsArray,
   IsDateString,
   IsInt,
+  IsNumber,
   IsObject,
   IsOptional,
   IsString,
@@ -47,6 +49,7 @@ class Shipping extends ShipmentDto {
 }
 
 class Line {
+  @IsOptional() @IsNumber() @Min(0.001) @Max(1000000) measuredGrossKg?: number;
   @IsOptional() @IsString() productId?: string;
   @Matches(/\S/) @MaxLength(191) description: string;
   @IsObject() @ValidateNested() @Type(() => CartonDto) carton: CartonDto;
@@ -95,10 +98,7 @@ export function validateOrder(data: OrderData, final = false) {
     count += line.shipped;
     if (!Number.isSafeInteger(total))
       throw new BadRequestException('Total rupiah terlalu besar.');
-    if (c.grossKg != null && c.grossKg * 1000 + 1e-8 < c.grams * c.packs)
-      throw new BadRequestException(
-        'Berat kotor kurang dari berat bersih pada ' + line.description,
-      );
+    applyCartonWeight(c, line.measuredGrossKg);
     if (final && line.shipped > 0 && (!line.expiry || !c.grossKg))
       throw new BadRequestException(
         'Lengkapi berat kotor dan best before untuk ' + line.description,

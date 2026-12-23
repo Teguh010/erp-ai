@@ -1,5 +1,6 @@
 export type Carton = {
   code: string;
+  packagingKg?: number;
   grossKg?: number;
   grams: number;
   packs: number;
@@ -8,6 +9,18 @@ export type Carton = {
   length: number;
   height: number;
 };
+
+export function automaticGross(c: Carton) {
+  if (c.packagingKg == null || !Number.isFinite(c.grams * c.packs)) return undefined;
+  return Number(((c.grams * c.packs) / 1000 + c.packagingKg).toFixed(9));
+}
+
+export function withPackaging(c: Carton): Carton {
+  if (c.packagingKg != null) return { ...c, grossKg: automaticGross(c) };
+  if (c.grossKg == null) return c;
+  const packagingKg = Number((c.grossKg - (c.grams * c.packs) / 1000).toFixed(9));
+  return packagingKg >= 0 ? { ...c, packagingKg } : c;
+}
 
 export type Issuer = {
   name: string;

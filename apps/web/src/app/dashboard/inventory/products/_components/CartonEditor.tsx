@@ -1,5 +1,5 @@
 import { Button, Input } from '@/components/ui';
-import { Carton, volume } from '@/lib/cartons';
+import { automaticGross, Carton, volume } from '@/lib/cartons';
 import { formatCurrency } from '@/lib/utils';
 
 const fields = [
@@ -19,7 +19,11 @@ export default function CartonEditor({
   change: (rows: Carton[]) => void;
 }) {
   function edit(index: number, patch: Partial<Carton>) {
-    change(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
+    change(rows.map((row, i) => {
+      if (i !== index) return row;
+      const next = { ...row, ...patch };
+      return { ...next, grossKg: automaticGross(next) };
+    }));
   }
 
   return (
@@ -54,14 +58,24 @@ export default function CartonEditor({
             />
           ))}
           <div className="col-span-3">
-            <Input label="Berat kotor / karton (kg, opsional)" type="number" step="0.001"
-              min={Number.isFinite(row.grams * row.packs) ? Math.max(0.001, Math.ceil(row.grams * row.packs) / 1000) : 0.001}
-              value={row.grossKg ?? ''} onChange={e=>edit(i,{grossKg:e.target.value ? e.target.valueAsNumber : undefined})}/>
+            <Input
+              label="Berat kemasan / karton (kg)"
+              type="number"
+              step="any"
+              min={0}
+              max={1000000}
+              value={row.packagingKg ?? ''}
+              onChange={(e) => edit(i, { packagingKg: e.target.value ? e.target.valueAsNumber : undefined })}
+            />
+            <p className="mt-1 text-xs text-gray-600">
+              Isi berat kardus dan seluruh pembungkus tanpa produk agar PO menghitung berat kotor otomatis.
+            </p>
           </div>
           {fields.every(([k]) => Number.isFinite(row[k])) && (
             <p className="col-span-3 text-sm text-blue-800">
               Per karton · {formatCurrency(row.packs * row.price)} ·{' '}
               {volume(row, 1).toLocaleString('id-ID', { maximumFractionDigits: 9 })} m³
+              {row.grossKg != null && <> · Berat kotor {row.grossKg.toLocaleString('id-ID', { maximumFractionDigits: 9 })} kg</>}
             </p>
           )}
         </fieldset>

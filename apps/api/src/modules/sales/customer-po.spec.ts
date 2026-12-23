@@ -40,6 +40,39 @@ const parse = (payload: unknown) =>
   );
 
 describe('Customer PO documents', () => {
+  it('recomputes gross from packaging and honors a measured correction', async () => {
+    const po = await parse({
+      ...data,
+      lines: [
+        {
+          ...line,
+          shipped: 379,
+          expiry: '2028-03-05',
+          carton: { ...line.carton, packagingKg: 0.8, grossKg: 99 },
+          measuredGrossKg: 3.7,
+        },
+      ],
+    });
+    const item = po.payload.lines[0];
+    validateOrder(po.payload, true);
+    expect(item.carton.grossKg).toBe(3.7);
+    delete item.measuredGrossKg;
+    validateOrder(po.payload, true);
+    expect(item.carton.grossKg).toBe(3.6);
+    expect(item.carton.grossKg * item.shipped).toBeCloseTo(1364.4);
+    item.measuredGrossKg = 2;
+    expect(() => validateOrder(po.payload)).toThrow('Berat kotor');
+  });
+
+  it('rejects negative packaging weights', async () => {
+    await expect(
+      parse({
+        ...data,
+        lines: [{ ...line, carton: { ...line.carton, packagingKg: -1 } }],
+      }),
+    ).rejects.toThrow();
+  });
+
   it('keeps production, shipment and order independent in drafts', async () => {
     const po = await parse(data);
     expect(po.payload.lines[0]).toMatchObject({

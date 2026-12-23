@@ -5,6 +5,7 @@ export type Profile = { id: string; name: string; profile: Company };
 export type Customer = { id: string; name: string; phone?: string };
 export type Product = { id: string; name: string; cartons?: Carton[] };
 export type Line = {
+  measuredGrossKg?: number;
   productId?: string;
   description: string;
   carton: Carton;

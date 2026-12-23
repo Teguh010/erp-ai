@@ -1,3 +1,4 @@
+import { applyCartonWeight } from './carton-weight';
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service';
@@ -126,6 +127,7 @@ export class InventoryService {
 
   // ==================== PRODUCT ====================
   async createProduct(dto: CreateProductDto) {
+    dto.cartons?.forEach((carton) => applyCartonWeight(carton));
     const product = await this.prisma.product.create({
       data: dto,
       include: { category: true, unit: true },
@@ -304,6 +306,7 @@ export class InventoryService {
   }
 
   async updateProduct(id: string, dto: UpdateProductDto) {
+    dto.cartons?.forEach((carton) => applyCartonWeight(carton));
     await this.getProductById(id);
     const product = await this.prisma.product.update({
       where: { id },

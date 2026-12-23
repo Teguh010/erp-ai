@@ -338,7 +338,10 @@ function Workspace() {
           <p className="text-amber-800">
             {!t.shipped
               ? 'Belum ada karton yang dikirim.'
-              : `Lengkapi berat kotor dan best before pada ${missing.length} baris melalui Edit PO sebelum finalisasi.`}
+              : `Lengkapi ${[
+                  missing.some((l) => !l.carton.grossKg) && 'berat kemasan atau hasil timbang',
+                  missing.some((l) => !l.expiry) && 'best before',
+                ].filter(Boolean).join(' dan ')} pada ${missing.length} baris melalui Edit PO sebelum finalisasi.`}
           </p>
         )}
         {lines.some((l) => l.shipped > l.actual) && (

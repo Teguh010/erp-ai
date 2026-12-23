@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import CartonEditor from './CartonEditor';
-import type { Carton } from '@/lib/cartons';
+import { withPackaging, type Carton } from '@/lib/cartons';
 import { getApiErrorMessage, formatCurrency } from '@/lib/utils';
 import {
   Card,
@@ -149,7 +149,7 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
   });
 
   const openModal = (product?: any) => {
-    setCartons(product?.cartons ?? []);
+    setCartons((product?.cartons ?? []).map(withPackaging));
     createMutation.reset();
     updateMutation.reset();
     if (product) {

@@ -4,7 +4,7 @@ import { Button, Input, Select } from '@/components/ui';
 import { api } from '@/lib/api';
 import { readLogo } from '@/lib/read-logo';
 import { formatCurrency, getApiErrorMessage } from '@/lib/utils';
-import { dimensions, type Carton } from '@/lib/cartons';
+import { automaticGross, dimensions, withPackaging, type Carton } from '@/lib/cartons';
 import {
   cartonPrice,
   net,
@@ -145,6 +145,11 @@ function CompanyEditor({
   );
 }
 
+function measuredWeight(line: Line) {
+  // Older POs stored the manual weight directly on the carton.
+  return line.measuredGrossKg ?? (line.carton.packagingKg == null ? line.carton.grossKg : undefined);
+}
+
 function Lines({ lines, change }: { lines: Line[]; change: (rows: Line[]) => void }) {
   const [pid, setPid] = useState('');
   const [variant, setVariant] = useState(0);
@@ -163,13 +168,19 @@ function Lines({ lines, change }: { lines: Line[]; change: (rows: Line[]) => voi
     change(lines.map((l, i) => (i === idx ? { ...l, ...patch } : l)));
   const pack = (idx: number, patch: Partial<Carton>) =>
     edit(idx, { carton: { ...lines[idx].carton, ...patch } });
+  function weigh(idx: number, packagingKg?: number, measuredGrossKg?: number) {
+    const carton = { ...lines[idx].carton, packagingKg };
+    carton.grossKg = measuredGrossKg ?? automaticGross(carton);
+    edit(idx, { carton, measuredGrossKg });
+  }
   const t = totals(lines);
   return (
     <section className={css.block}>
       <h2>Produk & realisasi</h2>
       <p>
         Jumlah kirim awal mengikuti pesanan. Setelah ditambahkan, ketiga jumlah dapat diubah terpisah.
-        Isi berat kotor per karton dan best before sebelum finalisasi.
+        Berat kemasan diambil dari master saat produk ditambahkan. Jika kosong, isi di sini.
+        Kosongkan hasil timbang untuk kembali ke hitungan otomatis. Isi best before sebelum finalisasi.
       </p>
       {lines.map((line, i) => (
         <div className={css.item} key={i}>
@@ -215,12 +226,22 @@ function Lines({ lines, change }: { lines: Line[]; change: (rows: Line[]) => voi
               onChange={(e) => pack(i, { price: e.target.valueAsNumber })}
             />
             <Input
-              label="Gross kg / karton"
+              label="Kemasan / karton (kg)"
+              type="number"
+              step="any"
+              min={0}
+              max={1000000}
+              value={line.carton.packagingKg ?? ''}
+              onChange={(e) => weigh(i, e.target.value ? e.target.valueAsNumber : undefined, measuredWeight(line))}
+            />
+            <Input
+              label="Hasil timbang / karton (kg)"
+              placeholder="Opsional"
               type="number"
               step="any"
               min={net(line)}
-              value={line.carton.grossKg ?? ''}
-              onChange={(e) => pack(i, { grossKg: e.target.value ? e.target.valueAsNumber : undefined })}
+              value={measuredWeight(line) ?? ''}
+              onChange={(e) => weigh(i, line.carton.packagingKg, e.target.value ? e.target.valueAsNumber : undefined)}
             />
             <Input
               label="Best before"
@@ -231,6 +252,13 @@ function Lines({ lines, change }: { lines: Line[]; change: (rows: Line[]) => voi
           </div>
           <p>
             {formatCurrency(cartonPrice(line))} / karton · Netto {net(line).toLocaleString('id-ID')} kg ·
+            {line.carton.grossKg != null && (
+              <strong>
+                Gross {line.carton.grossKg.toLocaleString('id-ID', { maximumFractionDigits: 9 })} kg/karton
+                {line.measuredGrossKg == null && line.carton.packagingKg != null ? ' (otomatis)' : ' (timbang)'}
+                {Number.isFinite(line.shipped) && ` · Total kirim ${(line.carton.grossKg * line.shipped).toLocaleString('id-ID')} kg`} ·{' '}
+              </strong>
+            )}
             Selisih produksi {line.actual - line.ordered}
             {line.shipped > line.actual && (
               <span className="text-amber-800"> · Kirim melebihi produksi aktual</span>
@@ -284,7 +312,7 @@ function Lines({ lines, change }: { lines: Line[]; change: (rows: Line[]) => voi
                 {
                   productId: product.id,
                   description: product.name,
-                  carton: { ...cartons[variant] },
+                  carton: withPackaging(cartons[variant]),
                   ordered,
                   shipped: ordered,
                   actual: 0,
