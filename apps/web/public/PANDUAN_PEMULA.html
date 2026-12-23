@@ -106,7 +106,7 @@ for (const check of checks) check.onchange = () => {
 <p>Lewati pembuatan data jika sudah tersedia. Periksa nama dan satuan sebelum menambah barang agar satu produk tidak tercatat dua kali.</p>
 <table><tr><th>Menu</th><th>Yang perlu disiapkan</th></tr>
 <tr><td>Inventory → Warehouses</td><td>Gudang tempat bahan diterima dan hasil produksi disimpan.</td></tr>
-<tr><td>Inventory → Bahan &amp; kemasan</td><td>Contohnya minyak goreng dan kardus. Saat menambah barang, isi nama, kategori, satuan, dan harga beli.</td></tr>
+<tr><td>Inventory → Bahan &amp; kemasan</td><td>Pilih tab <b>Bahan</b> untuk minyak goreng atau <b>Kemasan</b> untuk kardus. Klik tombol tambah, lalu isi nama, satuan, dan harga per satuan. Kategori mengikuti tab aktif.</td></tr>
 <tr><td>Inventory → Produk</td><td>Barang siap jual, misalnya Krupuk Tempe. Kolom Harga menunjukkan harga per satuan stok. Harga per karton dihitung dari harga per pack × isi karton.</td></tr>
 <tr><td>Supply Chain → Suppliers</td><td>Pemasok tempat Anda membeli bahan.</td></tr>
 <tr><td>Sales → Customers</td><td>Pelanggan yang akan menerima pesanan.</td></tr></table>
@@ -158,7 +158,7 @@ for (const check of checks) check.onchange = () => {
 <p>Centang hanya untuk membantu pemeriksaan di halaman ini. Centang tidak dikirim ke ERP.</p>
 <h3>Jika ada kendala</h3>
 <ul><li><b>Login gagal.</b> Cek alamat aplikasi, email, dan akun yang digunakan. Akun contoh hanya tersedia jika admin sudah memuat data demo.</li>
-<li><b>Barang tidak muncul di PO.</b> Periksa kategori. Pilihan PO mencakup Bahan Baku, Bahan Tambahan dan Kemasan.</li>
+<li><b>Barang tidak muncul di PO.</b> Periksa kategori. Pilihan PO mencakup bahan dan kemasan.</li>
 <li><b>Stok tidak sesuai.</b> Muat ulang, cek status, gudang, satuan dan referensi di Movements. Hindari mengulangi konfirmasi atau membuat koreksi manual sebelum penyebabnya jelas.</li>
 <li><b>Perlu bantuan admin.</b> Kirim nama menu, nomor dokumen, barang, gudang, waktu, jumlah yang diharapkan dan yang terlihat. Jangan sertakan kata sandi.</li></ul>
 <p>Setelah selesai, klik <b>Logout</b> di menu samping, terutama pada komputer bersama.</p>

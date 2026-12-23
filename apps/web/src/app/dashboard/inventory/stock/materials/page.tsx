@@ -49,7 +49,7 @@ export default function MaterialsStockPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-gray-900">Stok bahan & kemasan</h1>
-        <p className="text-gray-500">Saldo per gudang untuk bahan baku, tambahan, dan kemasan</p>
+        <p className="text-gray-500">Saldo per gudang untuk bahan dan kemasan</p>
       </div>
 
       <Card>

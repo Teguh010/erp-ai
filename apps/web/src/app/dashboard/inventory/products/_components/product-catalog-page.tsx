@@ -25,12 +25,16 @@ import {
 import { Plus, Search, Edit, Trash2 } from 'lucide-react';
 
 const FINISHED_CATEGORY_NAME = 'Barang Jadi';
-const MATERIAL_CATEGORY_NAMES = ['Bahan Baku', 'Bahan Tambahan', 'Kemasan'] as const;
+const materialTabs = [
+  { label: 'Bahan', category: 'Bahan Baku' },
+  { label: 'Kemasan', category: 'Kemasan' },
+] as const;
 
 export type ProductCatalogVariant = 'finished' | 'materials';
 
 export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant }) {
   const queryClient = useQueryClient();
+  const [tab, setTab] = useState<(typeof materialTabs)[number]>(materialTabs[0]);
   const [search, setSearch] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [cartons, setCartons] = useState<Carton[]>([]);
@@ -39,8 +43,7 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
     name: '',
     categoryId: '',
     unitId: '',
-    purchasePrice: '',
-    salePrice: '',
+    price: '',
   });
   const [hppProductId, setHppProductId] = useState<string | null>(null);
 
@@ -70,7 +73,7 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
     queryFn: () => api.getUnits(),
   });
 
-  const products = Array.isArray(productsData?.data)
+  const items = Array.isArray(productsData?.data)
     ? productsData.data
     : productsData?.data?.data ?? [];
   const categories = categoriesData?.data || [];
@@ -83,29 +86,21 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
   });
   const hpp = hppData?.data?.data ?? hppData?.data ?? hppData;
 
-  const categoryOptions = useMemo(() => {
-    if (variant === 'finished') {
-      return categories.filter((c: any) => c.name === FINISHED_CATEGORY_NAME);
-    }
-    return categories.filter((c: any) =>
-      MATERIAL_CATEGORY_NAMES.includes(c.name as (typeof MATERIAL_CATEGORY_NAMES)[number]),
-    );
-  }, [categories, variant]);
-
-  const modalCategoryOptions = useMemo(() => {
-    if (!editingProduct) return categoryOptions;
-    const cur = categories.find((c: any) => c.id === editingProduct.categoryId);
-    if (!cur) return categoryOptions;
-    if (categoryOptions.some((c: any) => c.id === cur.id)) return categoryOptions;
-    return [...categoryOptions, cur];
-  }, [editingProduct, categoryOptions, categories]);
-
   const isProduct = variant === 'finished';
+  const categoryName = isProduct ? FINISHED_CATEGORY_NAME : tab.category;
+  const category = categories.find((c: { name: string }) => c.name === categoryName);
+  const products = isProduct ? items : items.filter((item: { category?: { name: string } }) => {
+    const name = item.category?.name;
+    // Existing installations may still use the former ingredient category.
+    return name === categoryName || (name === 'Bahan Tambahan' && categoryName === 'Bahan Baku');
+  });
+
   const title = isProduct ? 'Produk' : 'Bahan & kemasan';
   const subtitle = isProduct
     ? 'Harga per satuan stok dan rincian kemasan untuk invoice'
-    : 'Bahan baku, tambahan, dan kemasan untuk produksi dan pembelian';
-  const addLabel = isProduct ? 'Tambah produk' : 'Tambah bahan / kemasan';
+    : 'Bahan dan kemasan untuk produksi dan pembelian';
+  const itemLabel = isProduct ? 'produk' : tab.label.toLowerCase();
+  const addLabel = 'Tambah ' + itemLabel;
 
   const createMutation = useMutation({
     mutationFn: (data: any) => api.createProduct(data),
@@ -140,17 +135,15 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
         name: product.name,
         categoryId: product.categoryId,
         unitId: product.unitId || '',
-        purchasePrice: (product.purchasePrice ?? 0).toString(),
-        salePrice: (product.salePrice ?? 0).toString(),
+        price: String((isProduct ? product.salePrice : product.purchasePrice) ?? 0),
       });
     } else {
       setEditingProduct(null);
       setFormData({
         name: '',
-        categoryId: categoryOptions[0]?.id || '',
+        categoryId: category?.id || '',
         unitId: units[0]?.id || '',
-        purchasePrice: '',
-        salePrice: '',
+        price: '',
       });
     }
     setIsModalOpen(true);
@@ -163,13 +156,15 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const data = {
-      ...formData,
-      cartons: variant === 'finished' ? cartons : undefined,
-      purchasePrice:
-        isProduct && editingProduct ? undefined : variant === 'materials' ? parseFloat(formData.purchasePrice) : 0,
-      salePrice: formData.salePrice === '' ? undefined : Number(formData.salePrice),
-    };
+    const { price, ...fields } = formData;
+    const data = isProduct
+      ? {
+          ...fields,
+          cartons,
+          purchasePrice: editingProduct ? undefined : 0,
+          salePrice: price === '' ? undefined : Number(price),
+        }
+      : { ...fields, purchasePrice: Number(price) };
 
     if (editingProduct) {
       updateMutation.mutate({ id: editingProduct.id, data });
@@ -185,28 +180,43 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
           <h1 className="text-2xl font-bold text-gray-900">{title}</h1>
           <p className="text-gray-500">{subtitle}</p>
         </div>
-        <Button onClick={() => openModal()} disabled={!editingProduct && categoryOptions.length === 0}>
+        <Button onClick={() => openModal()} disabled={!category}>
           <Plus className="w-4 h-4 mr-2" />
           {addLabel}
         </Button>
       </div>
 
-      {!editingProduct && categoryOptions.length === 0 && (
-        <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3">
-          Belum ada kategori yang sesuai di master data. Pastikan seed atau kategori (
-          {isProduct ? FINISHED_CATEGORY_NAME : MATERIAL_CATEGORY_NAMES.join(', ')}
-          ) sudah
-          ada.
-        </p>
-      )}
-
       <Card>
+        {!isProduct && (
+          <nav aria-label="Jenis barang" className="flex gap-6 border-b border-gray-200 px-6">
+            {materialTabs.map((option) => (
+              <button
+                key={option.category}
+                type="button"
+                aria-pressed={tab === option}
+                onClick={() => {
+                  if (tab === option) return;
+                  setTab(option);
+                  setSearch('');
+                }}
+                className="border-b-2 border-transparent px-1 py-3 text-sm font-semibold text-gray-500 hover:text-blue-700 aria-pressed:border-blue-600 aria-pressed:text-blue-700"
+              >
+                {option.label}
+              </button>
+            ))}
+          </nav>
+        )}
         <CardHeader>
+          {categoriesData && !category && (
+            <p className="mb-3 text-sm text-amber-700">
+              Kategori {categoryName} belum tersedia di master data.
+            </p>
+          )}
           <div className="flex items-center gap-4">
             <div className="relative flex-1 max-w-sm">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
               <Input
-                placeholder="Cari nama..."
+                placeholder={isProduct ? 'Cari nama...' : 'Cari ' + itemLabel + '...'}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="pl-10"
@@ -233,10 +243,8 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
               <TableHeader>
                 <TableRow>
                   <TableHead>Nama</TableHead>
-                  <TableHead>Kategori</TableHead>
                   <TableHead>Satuan</TableHead>
-                  <TableHead>Harga beli</TableHead>
-                  <TableHead>Harga jual</TableHead>
+                  <TableHead className="text-right">Harga</TableHead>
                   <TableHead className="text-right">Aksi</TableHead>
                 </TableRow>
               </TableHeader>
@@ -244,10 +252,10 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
                 {products?.map((product: any) => (
                   <TableRow key={product.id}>
                     <TableCell className="font-medium">{product.name}</TableCell>
-                    <TableCell>{product.category?.name || '-'}</TableCell>
                     <TableCell>{product.unit?.name || '-'}</TableCell>
-                    <TableCell>{formatCurrency(product.purchasePrice ?? 0)}</TableCell>
-                    <TableCell>{formatCurrency(product.salePrice ?? 0)}</TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {formatCurrency(product.purchasePrice ?? 0)}
+                    </TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-2">
                         <Button variant="ghost" size="sm" onClick={() => openModal(product)}>
@@ -257,7 +265,7 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
                           variant="ghost"
                           size="sm"
                           onClick={() => {
-                            if (confirm('Hapus produk ini?')) {
+                            if (confirm('Hapus ' + itemLabel + ' ini?')) {
                               deleteMutation.mutate(product.id);
                             }
                           }}
@@ -270,7 +278,7 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
                 ))}
                 {products.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center text-gray-500 py-8">
+                    <TableCell colSpan={4} className="text-center text-gray-500 py-8">
                       Tidak ada data
                     </TableCell>
                   </TableRow>
@@ -284,7 +292,7 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
       <Modal
         isOpen={isModalOpen}
         onClose={closeModal}
-        title={editingProduct ? 'Ubah produk' : addLabel}
+        title={editingProduct ? 'Ubah ' + itemLabel : addLabel}
         size="lg"
       >
         <form onSubmit={handleSubmit} className="max-h-[70vh] overflow-y-auto space-y-4 px-1">
@@ -295,15 +303,6 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
             required
           />
           <div className="grid grid-cols-2 gap-4">
-            {!isProduct && (
-              <Select
-                label="Kategori"
-                value={formData.categoryId}
-                onChange={(e) => setFormData({ ...formData, categoryId: e.target.value })}
-                options={modalCategoryOptions.map((c: any) => ({ value: c.id, label: c.name }))}
-                required
-              />
-            )}
             <Select
               label="Satuan"
               value={formData.unitId}
@@ -311,20 +310,12 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
               options={units.map((u: any) => ({ value: u.id, label: u.name }))}
               required
             />
-            {variant === 'materials' && (
-              <Input
-                label="Harga beli"
-                type="number"
-                value={formData.purchasePrice}
-                onChange={(e) => setFormData({ ...formData, purchasePrice: e.target.value })}
-                required
-              />
-            )}
             <Input
-              label={isProduct ? 'Harga' : 'Harga jual'}
+              label="Harga"
               type="number"
-              value={formData.salePrice}
-              onChange={(e) => setFormData({ ...formData, salePrice: e.target.value })}
+              value={formData.price}
+              onChange={(e) => setFormData({ ...formData, price: e.target.value })}
+              required={!isProduct}
             />
           </div>
           {variant === 'finished' && <CartonEditor rows={cartons} change={setCartons} />}

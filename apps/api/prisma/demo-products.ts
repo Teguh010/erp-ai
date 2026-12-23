@@ -29,7 +29,6 @@ export async function seedDemoProducts(prisma: Prisma.TransactionClient) {
     'Barang Jadi',
     'Barang Setengah Jadi',
     'Bahan Baku',
-    'Bahan Tambahan',
     'Kemasan',
   ];
 
@@ -43,6 +42,12 @@ export async function seedDemoProducts(prisma: Prisma.TransactionClient) {
     });
     categoryMap[name] = cat.id;
   }
+
+  // Keep existing product IDs, stock and BOM links when upgrading older demo data.
+  await prisma.product.updateMany({
+    where: { name: 'Kecap Manis', category: { name: 'Bahan Tambahan' }, deletedAt: null },
+    data: { categoryId: categoryMap['Bahan Baku'] },
+  });
 
   // ==================== PRODUCTS (bahan/kemasan untuk PO + barang jadi) ====================
   console.log('Creating products...');
@@ -88,7 +93,7 @@ export async function seedDemoProducts(prisma: Prisma.TransactionClient) {
     },
     {
       name: 'Kecap Manis',
-      category: 'Bahan Tambahan',
+      category: 'Bahan Baku',
       unit: 'Liter',
       purchasePrice: 48000,
     },

@@ -48,7 +48,7 @@ function formatM3(n: number | null | undefined) {
 /** Satu master `Product` dipakai untuk stok/penjualan/pembelian; di PO ditampilkan sebagai bahan/item + kategori & satuan. */
 function purchaseLineLabel(p: any | null | undefined, fallbackId?: string) {
   if (!p) return fallbackId ?? '—';
-  const cat = p.category?.name;
+  const cat = p.category?.name === 'Bahan Tambahan' ? 'Bahan Baku' : p.category?.name;
   const unit = p.unit?.name;
   const name = p.name ?? '';
   const core = cat ? `${cat} — ${name}` : name;
@@ -308,8 +308,7 @@ export default function PurchaseOrdersPage() {
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Purchase Orders</h1>
           <p className="text-gray-500">
-            Dropdown PO hanya menampilkan <strong>Bahan Baku, Bahan Tambahan, dan Kemasan</strong> — bukan barang
-            jadi. 
+            Pilih bahan atau kemasan yang terdaftar di Inventory.
           </p>
         </div>
         <Button onClick={() => setIsModalOpen(true)}>

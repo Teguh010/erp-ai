@@ -75,7 +75,7 @@ Setelah menyelesaikan panduan ini, karyawan baru dapat menjalankan **full flow**
 
 | Menu | Isi | Kategori produk |
 |------|-----|-----------------|
-| **Stok bahan** | Bahan baku, tambahan, kemasan | Bahan Baku, Bahan Tambahan, Kemasan |
+| **Stok bahan** | Bahan dan kemasan | Bahan Baku, Kemasan |
 | **Produk** | Katalog barang siap jual | Barang Jadi |
 
 Periksa riwayat keluar masuk produk di **Inventory → Movements**.
@@ -155,8 +155,8 @@ Stok berubah melalui:
 
 ### 7.2 Daftarkan bahan
 
-1. Inventory → **Bahan & kemasan** → **Tambah**
-2. Isi nama, kategori (Bahan Baku / Kemasan), satuan, harga beli
+1. Inventory → **Bahan & kemasan** → pilih tab **Bahan** atau **Kemasan**
+2. Klik **Tambah bahan** atau **Tambah kemasan**, lalu isi nama, satuan, dan harga per satuan
 3. Ulangi untuk semua bahan yang dibutuhkan
 
 ### 7.3 Isi stok bahan
