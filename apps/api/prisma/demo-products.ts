@@ -206,7 +206,8 @@ export async function seedDemoProducts(prisma: Prisma.TransactionClient) {
       });
     }
     products[row.name] = product.id;
-    const quantity = stock[row.name] ?? (row.salePrice ? 100 : 40);
+    const quantity =
+      row.categoryId === categoryMap['Barang Jadi'] ? 0 : (stock[row.name] ?? 40);
     const key = { productId: product.id, warehouseId: warehouse.id };
     await prisma.stock.upsert({
       where: { productId_warehouseId: key },
