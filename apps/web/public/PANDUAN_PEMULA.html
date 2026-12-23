@@ -50,9 +50,9 @@ progress{width:100%;accent-color:#07675f}
 <p>Buka <a target="_blank" rel="noopener" href="/dashboard/sales/customer-pos">Sales → PO Customer</a>. Pilih <b>Detail</b> pada PO 60 untuk latihan atau <b>Buat PO Customer</b> untuk pesanan baru.</p>
 <ol>
 <li>Masukkan nomor PO, nomor invoice, pelanggan, dan tanggal. Pilih profil PT atau isi identitas penerbit. <b>Simpan profil PT</b> agar dapat digunakan Super Admin di perangkat lain.</li>
-<li>Isi informasi pengiriman. Pilih produk, kemasan dan jumlah karton lalu klik <b>Tambah produk</b>. Untuk produk baru isi kemasan melalui Inventory → Produk jadi.</li>
+<li>Isi informasi pengiriman. Pilih produk, kemasan dan jumlah karton lalu klik <b>Tambah produk</b>. Untuk produk baru isi kemasan melalui Inventory → Produk.</li>
 <li>Isi produksi aktual dan koreksi jumlah kirim jika perlu. Misalnya PO 60 memesan 1.000 karton, produksi baru 890 dan draft masih mencantumkan 1.000. Periksa jumlah yang benar-benar dikirim. Stok tidak otomatis berubah di menu ini.</li>
-<li>Di <b>Inventory → Produk jadi → Kemasan proforma</b>, isi berat kardus dan pembungkus tanpa produk sekali per varian. Saat produk ditambahkan ke PO, sistem menghitung berat kotor otomatis. Contoh 14 pack × 200 g + 0,8 kg kemasan = 3,6 kg per karton. Untuk baris lama, isi kemasan di <b>Edit PO</b>. Jika timbangan berbeda, isi <b>Hasil timbang / karton</b>. Kosongkan untuk kembali ke perhitungan otomatis.</li>
+<li>Di <b>Inventory → Produk → Kemasan proforma</b>, isi berat kardus dan pembungkus tanpa produk sekali per varian. Saat produk ditambahkan ke PO, sistem menghitung berat kotor otomatis. Contoh 14 pack × 200 g + 0,8 kg kemasan = 3,6 kg per karton. Untuk baris lama, isi kemasan di <b>Edit PO</b>. Jika timbangan berbeda, isi <b>Hasil timbang / karton</b>. Kosongkan untuk kembali ke perhitungan otomatis.</li>
 <li>Isi tanggal best before sesuai data sebenarnya untuk setiap baris yang dikirim. Bila tanggal berbeda, pisahkan menjadi beberapa baris. Klik <b>Simpan draft</b>.</li>
 <li>Buka tab <b>Produksi</b> untuk membandingkan pesanan dan hasil. Invoice Real dan Invoice FWD memakai harga yang sama. Packing List memuat berat serta volume. Product Expired menampilkan tanggal best before. Jumlah kirim nol tidak muncul di empat dokumen pengiriman.</li>
 <li>Gunakan <b>Edit PO</b> untuk koreksi. Setelah memeriksa seluruh dokumen, klik <b>Finalisasi</b>. Pilih tab yang akan dicetak dan klik <b>Cetak / Simpan PDF</b>. Untuk perubahan berikutnya klik <b>Buat revisi</b>. Versi sebelumnya bisa dicetak ulang dari riwayat.</li>
@@ -60,7 +60,7 @@ progress{width:100%;accent-color:#07675f}
 <details><summary>Perlu proforma ekspor? Ikuti jalur ini</summary>
 <p><a href="/contoh-proforma.pdf" target="_blank" rel="noopener">Lihat contoh PDF dengan 8 baris produk</a></p>
 <ol>
-<li>Di <b>Inventory → Produk jadi</b>, klik ikon pensil pada produk lalu <b>Tambah kemasan</b>. Contoh JAWANI, 185 g, 12 pack, Rp17.500 per pack, lebar 52, panjang 39, tinggi 36 cm. Ulangi untuk varian lain, lalu simpan.</li>
+<li>Di <b>Inventory → Produk</b>, klik ikon pensil pada produk lalu <b>Tambah kemasan</b>. Contoh JAWANI, 185 g, 12 pack, Rp17.500 per pack, lebar 52, panjang 39, tinggi 36 cm. Ulangi untuk varian lain, lalu simpan.</li>
 <li>Buka <b>Sales → Invoice → Buat invoice → Proforma Invoice (ekspor)</b>. Pilih pelanggan, tanggal dan status. Buka <b>Penerima &amp; pengiriman</b> untuk alamat, pelabuhan dan tujuan.</li>
 <li>Pilih produk dan kemasan. Isi 25 karton. Harga per pack boleh disesuaikan untuk pesanan ini. Klik <b>Tambah baris</b>. Contoh menghasilkan Rp210.000 per karton, Rp5.250.000 dan 1,83 m³.</li>
 <li>Klik <b>Pilih PT &amp; pratinjau</b>. Pilih atau isi PT, logo, rekening dan penanggung jawab. Periksa rincian, lalu klik <b>Simpan invoice</b>. Simpan profil jika ingin memakainya untuk invoice lain.</li>
@@ -108,7 +108,7 @@ for (const check of checks) check.onchange = () => {
 <tr><td>Inventory → Warehouses</td><td>Gudang tempat bahan diterima dan hasil produksi disimpan.</td></tr>
 <tr><td>Inventory → Bahan &amp; kemasan</td><td>Contohnya minyak goreng dan kardus. Saat menambah barang, isi nama, kategori, satuan, dan harga beli.</td></tr>
 <tr><td>Inventory → Setengah jadi</td><td>Barang yang masih akan diolah, misalnya Krupuk Mentah.</td></tr>
-<tr><td>Inventory → Produk jadi</td><td>Barang siap jual, misalnya Krupuk Tempe. Periksa harga jual untuk laporan biaya.</td></tr>
+<tr><td>Inventory → Produk</td><td>Barang siap jual, misalnya Krupuk Tempe. Kolom Harga menunjukkan harga per satuan stok. Harga per karton dihitung dari harga per pack × isi karton.</td></tr>
 <tr><td>Supply Chain → Suppliers</td><td>Pemasok tempat Anda membeli bahan.</td></tr>
 <tr><td>Sales → Customers</td><td>Pelanggan yang akan menerima pesanan.</td></tr></table>
 <p>Jika daftar kosong, gunakan tombol tambah di halaman terkait, isi kolom wajib dan simpan. Pastikan nama baru muncul sebelum melanjutkan. Jika akses terbatas, minta penanggung jawab data menyiapkannya.</p>

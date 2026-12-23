@@ -43,7 +43,7 @@ const navigation: NavItem[] = [
     href: '/dashboard/inventory',
     icon: <Package className="w-5 h-5" />,
     children: [
-      { name: 'Produk jadi', href: '/dashboard/inventory/products/finished' },
+      { name: 'Produk', href: '/dashboard/inventory/products/finished' },
       {
         name: 'Setengah jadi',
         href: '/dashboard/inventory/products/semi-finished',

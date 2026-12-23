@@ -83,7 +83,7 @@ Untuk database latihan yang sudah memiliki ketiga BOM contoh, jalankan `npm run 
 
 Dari `apps/api`, jalankan `npm run seed:po` pada database latihan setelah sinkronisasi skema untuk menambahkan contoh PO 60. Nomor PO 60 yang sudah ada akan dilewati. Buka **Sales → PO Customer → Detail**. Profil PT yang disimpan dari menu ini tersedia untuk seluruh Super Admin di database yang sama. Invoice terpisah tetap di menu Invoice.
 
-Jumlah pesanan, hasil produksi dan jumlah kirim dicatat manual tanpa mutasi stok. Harga Invoice Real dan Invoice FWD memakai harga per pack yang sama. Empat dokumen pengiriman hanya menampilkan baris dengan jumlah kirim positif. Isi berat kemasan (kg) per varian di Produk jadi. Saat ditambahkan ke PO, berat kotor per karton dihitung dari gram per pack × isi karton ÷ 1.000 + berat kemasan. Untuk PO lama, lengkapi kemasan lewat Edit PO. Hasil timbang opsional menggantikan hitungan otomatis sampai dikosongkan. Isi best before sebelum finalisasi. Gunakan **Buat revisi** untuk mengubah dokumen final tanpa menimpa arsip sebelumnya.
+Jumlah pesanan, hasil produksi dan jumlah kirim dicatat manual tanpa mutasi stok. Harga Invoice Real dan Invoice FWD memakai harga per pack yang sama. Empat dokumen pengiriman hanya menampilkan baris dengan jumlah kirim positif. Isi berat kemasan (kg) per varian di Produk. Saat ditambahkan ke PO, berat kotor per karton dihitung dari gram per pack × isi karton ÷ 1.000 + berat kemasan. Untuk PO lama, lengkapi kemasan lewat Edit PO. Hasil timbang opsional menggantikan hitungan otomatis sampai dikosongkan. Isi best before sebelum finalisasi. Gunakan **Buat revisi** untuk mengubah dokumen final tanpa menimpa arsip sebelumnya.
 
 Run the API in development mode (gunakan Node **20 LTS** — lihat `.nvmrc`):
 

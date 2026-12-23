@@ -30,7 +30,7 @@ export default function CartonEditor({
     <section className="space-y-3 rounded-lg border border-gray-200 p-3">
       <strong>Kemasan proforma</strong>
       <p className="text-sm text-gray-600">
-        Tambahkan satu baris per varian. Harga per pack terpisah dari harga jual stok.
+        Tambahkan satu baris per varian. Harga per pack terpisah dari harga per satuan stok.
       </p>
       {rows.map((row, i) => (
         <fieldset key={i} className="grid grid-cols-3 gap-2 border-t pt-3">

@@ -471,7 +471,7 @@ export default function InvoicesPage() {
                 />
               ) : (
                 <p className="text-sm text-amber-800">
-                  Kemasan belum ada. Buka Inventory → Produk jadi → Ubah produk → Tambah kemasan.
+                  Kemasan belum ada. Buka Inventory → Produk → Ubah produk → Tambah kemasan.
                 </p>
               ))}
             <div className="grid grid-cols-2 gap-2">

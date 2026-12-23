@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
+import ProductTable from './ProductTable';
 import CartonEditor from './CartonEditor';
 import { withPackaging, type Carton } from '@/lib/cartons';
 import { getApiErrorMessage, formatCurrency } from '@/lib/utils';
@@ -107,22 +108,23 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
 
   const title =
     variant === 'finished'
-      ? 'Produk jadi'
+      ? 'Produk'
       : variant === 'semi-finished'
         ? 'Barang setengah jadi'
         : 'Bahan & kemasan';
   const subtitle =
     variant === 'finished'
-      ? 'Katalog barang jual (kategori Barang Jadi)'
+      ? 'Harga per satuan stok dan rincian kemasan untuk invoice'
       : variant === 'semi-finished'
         ? 'Setengah jadi (mis. krupuk mentah) — HPP dari resep BOM'
         : 'Bahan baku, tambahan, dan kemasan untuk produksi dan pembelian';
   const addLabel =
     variant === 'finished'
-      ? 'Tambah produk jadi'
+      ? 'Tambah produk'
       : variant === 'semi-finished'
         ? 'Tambah setengah jadi'
         : 'Tambah bahan / kemasan';
+  const isProduct = variant === 'finished';
   const showHpp = variant === 'finished' || variant === 'semi-finished';
 
   const createMutation = useMutation({
@@ -185,11 +187,11 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
       ...formData,
       cartons: variant === 'finished' ? cartons : undefined,
       purchasePrice:
-        variant === 'semi-finished' ? 0 : parseFloat(formData.purchasePrice),
+        isProduct && editingProduct ? undefined : variant === 'materials' ? parseFloat(formData.purchasePrice) : 0,
       salePrice:
         variant === 'semi-finished'
           ? undefined
-          : parseFloat(formData.salePrice) || undefined,
+          : formData.salePrice === '' ? undefined : Number(formData.salePrice),
     };
 
     if (editingProduct) {
@@ -201,7 +203,7 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">{title}</h1>
           <p className="text-gray-500">{subtitle}</p>
@@ -244,6 +246,15 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
             <div className="flex items-center justify-center h-32">
               <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
             </div>
+          ) : isProduct ? (
+            <ProductTable
+              products={products}
+              edit={openModal}
+              showHpp={setHppProductId}
+              remove={(id) => {
+                if (confirm('Hapus produk ini?')) deleteMutation.mutate(id);
+              }}
+            />
           ) : (
             <Table>
               <TableHeader>
@@ -304,7 +315,7 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
                 ))}
                 {products.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={showHpp ? 7 : 6} className="text-center text-gray-500 py-8">
+                    <TableCell colSpan={6} className="text-center text-gray-500 py-8">
                       Tidak ada data
                     </TableCell>
                   </TableRow>
@@ -329,13 +340,15 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
             required
           />
           <div className="grid grid-cols-2 gap-4">
-            <Select
-              label="Kategori"
-              value={formData.categoryId}
-              onChange={(e) => setFormData({ ...formData, categoryId: e.target.value })}
-              options={modalCategoryOptions.map((c: any) => ({ value: c.id, label: c.name }))}
-              required
-            />
+            {!isProduct && (
+              <Select
+                label="Kategori"
+                value={formData.categoryId}
+                onChange={(e) => setFormData({ ...formData, categoryId: e.target.value })}
+                options={modalCategoryOptions.map((c: any) => ({ value: c.id, label: c.name }))}
+                required
+              />
+            )}
             <Select
               label="Satuan"
               value={formData.unitId}
@@ -343,9 +356,7 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
               options={units.map((u: any) => ({ value: u.id, label: u.name }))}
               required
             />
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            {variant !== 'semi-finished' && (
+            {variant === 'materials' && (
               <Input
                 label="Harga beli"
                 type="number"
@@ -361,7 +372,7 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
             )}
             {variant !== 'semi-finished' && (
               <Input
-                label="Harga jual"
+                label={isProduct ? 'Harga' : 'Harga jual'}
                 type="number"
                 value={formData.salePrice}
                 onChange={(e) => setFormData({ ...formData, salePrice: e.target.value })}

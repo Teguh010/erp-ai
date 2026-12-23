@@ -268,7 +268,7 @@ function Lines({ lines, change }: { lines: Line[]; change: (rows: Line[]) => voi
       ))}
       <div className={css.grid}>
         <Select
-          label="Produk jadi"
+          label="Produk"
           value={pid}
           options={[
             { value: '', label: 'Pilih produk…' },
@@ -328,7 +328,7 @@ function Lines({ lines, change }: { lines: Line[]; change: (rows: Line[]) => voi
           </Button>
         </div>
       </div>
-      {product && !cartons.length && <p>Tambahkan kemasan dahulu di Inventory → Produk jadi.</p>}
+      {product && !cartons.length && <p>Tambahkan kemasan dahulu di Inventory → Produk.</p>}
       {(error || products.error) && (
         <p role="alert">{products.error ? getApiErrorMessage(products.error) : error}</p>
       )}

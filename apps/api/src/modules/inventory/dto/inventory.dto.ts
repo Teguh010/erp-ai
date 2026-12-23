@@ -71,6 +71,7 @@ export class CreateProductDto extends ProductPackagingDto {
   unitId: string;
 
   @Type(() => Number)
+  @IsNumber()
   purchasePrice: number;
 
   @Type(() => Number)
