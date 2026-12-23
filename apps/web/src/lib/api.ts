@@ -1,3 +1,4 @@
+import type { Order, Company, Summary, Profile } from './customer-po';
 import type { Carton, Issuer, Shipment } from './cartons';
 import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'axios';
 
@@ -51,6 +52,29 @@ class ApiClient {
         return Promise.reject(error);
       }
     );
+  }
+
+  async customerPOs(): Promise<Summary[]> {
+    return (await this.client.get('/sales/customer-pos')).data.data;
+  }
+  async customerPO(id:string,version?:number):Promise<Order> {
+    const suffix=version ? '/archive/'+version : '';
+    return (await this.client.get('/sales/customer-pos/'+id+suffix)).data.data;
+  }
+  async savePO(order:Order):Promise<Order> {
+    const {id,number,invoiceNo,revision,customerId,payload}=order;
+    const data={number,invoiceNo,revision,customerId,payload:{...payload,customerName:undefined}};
+    return (await (id ? this.client.put('/sales/customer-pos/'+id,data) : this.client.post('/sales/customer-pos',data))).data.data;
+  }
+  async changePO(order:Order, action:'finalize'|'revise'):Promise<Order> {
+    return (await this.client.post('/sales/customer-pos/'+order.id+'/'+action,{revision:order.revision})).data.data;
+  }
+  async exportProfiles():Promise<Profile[]> {
+    return (await this.client.get('/sales/customer-pos/companies')).data.data;
+  }
+  async saveProfile(profile:Company,id?:string):Promise<Profile> {
+    const url='/sales/customer-pos/companies';
+    return (await (id?this.client.put(url+'/'+id,profile):this.client.post(url,profile))).data.data;
   }
 
   // Auth

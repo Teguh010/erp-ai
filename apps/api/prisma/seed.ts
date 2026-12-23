@@ -1,3 +1,4 @@
+import { seedCustomerPO } from './demo-po';
 import { seedDailyHpp } from './demo-daily-hpp';
 import { seedDemoPackaging } from './demo-packaging';
 import { seedDemoProducts } from './demo-products';
@@ -129,6 +130,8 @@ async function main() {
       await prisma.customer.create({ data: customer });
     }
   }
+
+  await prisma.$transaction(seedCustomerPO);
 
   // ==================== AI DOCUMENTS ====================
   console.log('Creating sample AI documents...');

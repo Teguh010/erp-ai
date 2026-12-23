@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -215,7 +216,7 @@ export default function InvoicesPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Invoice</h1>
-          <p className="text-gray-500">Input invoice — hanya Super Admin</p>
+          <p className="text-gray-500">Invoice terpisah · <Link className="text-blue-700 underline" href="/dashboard/sales/customer-pos">Buka dokumen per PO</Link></p>
         </div>
         <Button
           onClick={() => {

@@ -275,6 +275,7 @@ enum ProductionStatus {
 
 // --- SALES MODULE ---
 model Customer {
+  customerPOs CustomerPO[]
   id        String    @id @default(uuid())
   name      String
   email     String?
@@ -426,4 +427,33 @@ model InvoiceItem {
 
   @@index([invoiceId])
   @@index([productId])
+}
+
+model ExportCompany {
+  id       String @id @default(uuid())
+  name     String @unique
+  profile  Json
+}
+
+model CustomerPO {
+  id         String @id @default(uuid())
+  number     String @unique
+  invoiceNo  String @unique
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id])
+  payload    Json
+  revision   Int @default(1)
+  finalized  Boolean @default(false)
+  updatedAt  DateTime @updatedAt
+  archives   CustomerPOArchive[]
+}
+
+model CustomerPOArchive {
+  poId        String
+  revision    Int
+  snapshot    Json
+  finalizedAt DateTime @default(now())
+  po          CustomerPO @relation(fields: [poId], references: [id])
+
+  @@id([poId, revision])
 }

@@ -79,6 +79,12 @@ npx prisma db seed
 
 Untuk database latihan yang sudah memiliki ketiga BOM contoh, jalankan `npm run seed:hpp` dari `apps/api` untuk menambah contoh tujuh hari terakhir. Perintah ini membuat order selesai bertanda DEMO tanpa mutasi stok. Order dengan tanggal, BOM dan batch demo yang sama dilewati. Buka **Production → HPP harian** dan gunakan centang **Tampilkan DEMO**. Biaya simulasi bisa berbeda dari HPP standar resep saat ini.
 
+### PO Customer (Super Admin)
+
+Dari `apps/api`, jalankan `npm run seed:po` pada database latihan setelah sinkronisasi skema untuk menambahkan contoh PO 60. Nomor PO 60 yang sudah ada akan dilewati. Buka **Sales → PO Customer → Detail**. Profil PT yang disimpan dari menu ini tersedia untuk seluruh Super Admin di database yang sama. Invoice terpisah tetap di menu Invoice.
+
+Jumlah pesanan, hasil produksi dan jumlah kirim dicatat manual tanpa mutasi stok. Harga Invoice Real dan Invoice FWD memakai harga per pack yang sama. Empat dokumen pengiriman hanya menampilkan baris dengan jumlah kirim positif. Lengkapi berat kotor per karton dan best before sebelum finalisasi. Gunakan **Buat revisi** untuk mengubah dokumen final tanpa menimpa arsip sebelumnya.
+
 Run the API in development mode (gunakan Node **20 LTS** — lihat `.nvmrc`):
 
 ```bash

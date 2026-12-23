@@ -1,0 +1,220 @@
+.workspace {
+  display: grid;
+  gap: 20px;
+  color: #172b47;
+  grid-template-columns: minmax(0, 1fr);
+}
+.workspace h1 {
+  font-size: 24px;
+  font-weight: 700;
+}
+.workspace h2 {
+  font-weight: 650;
+  font-size: 17px;
+}
+.workspace p:not([class*='text-']) {
+  font-size: 14px;
+  color: #53657b;
+}
+.bar,
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.actions {
+  position: sticky;
+  bottom: 0;
+  background: white;
+  justify-content: flex-end;
+  border-top: 1px solid #ddd;
+  padding: 12px;
+  z-index: 2;
+}
+.block {
+  background: white;
+  border: 1px solid #e2e8f0;
+  padding: 20px;
+  border-radius: 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+}
+.grid,
+.fields,
+.stats {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+}
+.fields {
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+.stats {
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+}
+.stats strong {
+  font-size: 18px;
+}
+.item {
+  background: #f6f8fc;
+  border-radius: 10px;
+  padding: 15px;
+  display: grid;
+  gap: 10px;
+}
+.list {
+  width: 100%;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.list :is(th, td) {
+  text-align: left;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 12px;
+}
+.list th {
+  background: #f8fafc;
+  color: #53657b;
+}
+.preview {
+  overflow: auto;
+  background: #e6ecf3;
+  border-radius: 14px;
+  padding: 20px;
+}
+.paper {
+  margin: auto;
+  min-width: 760px;
+  max-width: 1060px;
+  background: white;
+  padding: 36px;
+  color: black;
+  font:
+    13px/1.4 Arial,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.paper header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 3px solid #557c31;
+  gap: 20px;
+  padding-bottom: 10px;
+  white-space: pre-line;
+}
+.paper header div {
+  margin-left: auto;
+  text-align: right;
+}
+.paper header img {
+  max-width: 26%;
+  max-height: 76px;
+}
+.paper strong {
+  font-weight: 900;
+  font-size: 19px;
+}
+.paper h2 {
+  margin: 16px 0;
+  text-align: center;
+  font: bold 21px Arial;
+}
+.ref {
+  font-size: 10px;
+  letter-spacing: 0.07em;
+  color: #556575;
+  margin-bottom: 8px;
+}
+.paper footer {
+  width: 250px;
+  margin-top: 30px;
+  text-align: center;
+  break-inside: avoid;
+}
+.paper footer div {
+  height: 70px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.paper footer img {
+  max-width: 125px;
+  max-height: 70px;
+  object-fit: contain;
+}
+.paper > table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+.paper > table :is(th, td) {
+  border: 1px solid #111;
+  padding: 6px 3px;
+  text-align: center;
+}
+.paper > table tbody:not(.total) td:nth-child(2) {
+  text-align: left;
+}
+.paper > table thead tr:first-child th:nth-child(2) {
+  width: 21%;
+}
+.paper > table thead tr:first-child th:first-child {
+  white-space: nowrap;
+  width: 4%;
+}
+.paper > table.production {
+  table-layout: fixed;
+}
+.paper > table.production thead tr:first-child th:last-child {
+  width: 23%;
+}
+.paper > table.production thead tr:first-child th:nth-child(8) {
+  width: 11%;
+}
+.paper > table.production td:not(:nth-child(2)) {
+  overflow-wrap: normal;
+}
+.paper > table thead {
+  border-bottom: 3px double black;
+}
+.paper tr {
+  break-inside: avoid;
+}
+.total {
+  font-weight: bold;
+}
+.production :is(th, td):is(:nth-child(6), :nth-child(7), :nth-child(n + 10)),
+.production thead tr + tr th,
+.production .total td:is(:nth-child(3), :nth-child(4), :nth-child(n + 7)) {
+  background: #fff600;
+  print-color-adjust: exact;
+}
+.production td:nth-child(n + 10) {
+  font-weight: bold;
+}
+.print {
+  display: none;
+}
+@media print {
+  :global(body):has(> .print) > :not(.print) {
+    display: none !important;
+  }
+  .print {
+    display: block;
+  }
+  .paper {
+    max-width: none;
+    min-width: 0;
+    padding: 12mm;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+  .paper > table {
+    font-size: 8pt;
+  }
+}

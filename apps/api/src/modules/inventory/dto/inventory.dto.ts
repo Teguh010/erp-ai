@@ -39,7 +39,8 @@ export class CreateUnitDto {
 }
 
 export class CartonDto {
-  [key: string]: string | number;
+  [key: string]: string | number | undefined;
+  @IsOptional() @IsNumber() @Min(0.001) @Max(1000000) grossKg?: number;
   @IsString() @MaxLength(60) code: string;
   @IsNumber() @Min(0.001) @Max(1000000) grams: number;
   @IsInt() @Min(1) @Max(1000000) packs: number;

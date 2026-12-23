@@ -1,3 +1,4 @@
+import { CustomerPoController } from './customer-po.controller';
 import { Module } from '@nestjs/common';
 import { SalesController } from './sales.controller';
 import { SalesService } from './sales.service';
@@ -6,7 +7,7 @@ import { InventoryModule } from '../inventory/inventory.module';
 
 @Module({
   imports: [DatabaseModule, InventoryModule],
-  controllers: [SalesController],
+  controllers: [SalesController, CustomerPoController],
   providers: [SalesService],
   exports: [SalesService],
 })

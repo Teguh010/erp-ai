@@ -1,5 +1,6 @@
 export type Carton = {
   code: string;
+  grossKg?: number;
   grams: number;
   packs: number;
   price: number;
@@ -26,6 +27,7 @@ export type Shipment = {
   loading?: string;
   port?: string;
   destination?: string;
+  container?: string;
   consignee?: string;
   phone?: string;
 };

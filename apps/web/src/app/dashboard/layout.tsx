@@ -83,6 +83,9 @@ const navigation: NavItem[] = [
       { name: 'Orders', href: '/dashboard/sales' },
       { name: 'Customers', href: '/dashboard/sales/customers' },
       {
+        name: 'PO Customer', href: '/dashboard/sales/customer-pos', roles: ['SUPER_ADMIN'],
+      },
+      {
         name: 'Invoice',
         href: '/dashboard/sales/invoices',
         roles: ['SUPER_ADMIN'],

@@ -115,7 +115,7 @@ export class CreateCustomerDto {
   phone?: string;
 }
 
-class IssuerDto {
+export class IssuerDto {
   @IsString() @Matches(/\S/) @MaxLength(160) name: string;
   @IsOptional() @MaxLength(400) address?: string;
   @IsOptional()
@@ -128,7 +128,7 @@ class IssuerDto {
   @IsOptional() @MaxLength(120) signer?: string;
 }
 
-class ShipmentDto {
+export class ShipmentDto {
   @IsOptional() @MaxLength(400) address?: string;
   @IsOptional() @MaxLength(120) attention?: string;
   @IsOptional() @MaxLength(400) notify?: string;

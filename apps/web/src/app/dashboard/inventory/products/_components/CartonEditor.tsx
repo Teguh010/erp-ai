@@ -53,6 +53,11 @@ export default function CartonEditor({
               onChange={(e) => edit(i, { [key]: e.target.valueAsNumber })}
             />
           ))}
+          <div className="col-span-3">
+            <Input label="Berat kotor / karton (kg, opsional)" type="number" step="0.001"
+              min={Number.isFinite(row.grams * row.packs) ? Math.max(0.001, Math.ceil(row.grams * row.packs) / 1000) : 0.001}
+              value={row.grossKg ?? ''} onChange={e=>edit(i,{grossKg:e.target.value ? e.target.valueAsNumber : undefined})}/>
+          </div>
           {fields.every(([k]) => Number.isFinite(row[k])) && (
             <p className="col-span-3 text-sm text-blue-800">
               Per karton · {formatCurrency(row.packs * row.price)} ·{' '}

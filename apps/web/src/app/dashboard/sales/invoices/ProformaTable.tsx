@@ -4,42 +4,11 @@ import styles from './invoice-print.module.css';
 
 const amount = (n: number) => n.toLocaleString('id-ID');
 export function ProformaTable({ invoice }: { invoice: PrintableInvoice }) {
-  const shipment = invoice.shipment ?? {};
   const rows = invoice.items;
   const totalVolume = rows.reduce((sum, line) => sum + volume(line.carton!, line.quantity), 0);
-  const details = [
-    ['Number', invoice.number],
-    ['Date', invoice.date.slice(0, 10)],
-    ['Date of Shipment', shipment.date],
-    ['Port of Loading', shipment.loading],
-    ['Destination Port', shipment.port],
-    ['Final Destination', shipment.destination],
-  ];
   return (
     <div className={styles.export}>
-      <div className={styles.parties}>
-        <div>
-          <h3>CONSIGNEE</h3>
-          <b>{shipment.consignee || invoice.customer.name}</b>
-          <div className="whitespace-pre-line">{shipment.address}</div>
-          {shipment.phone && <div>Tel · {shipment.phone}</div>}
-          {shipment.attention && <i>Attn · {shipment.attention}</i>}
-          <h3 className="mt-4">NOTIFY PARTY</h3>
-          <div className="whitespace-pre-line">{shipment.notify || 'As Consignee'}</div>
-        </div>
-        <div>
-          {details.map(
-            ([label, value]) =>
-              value && (
-                <div key={label} className="grid grid-cols-2 gap-2">
-                  <span>{label}</span>
-                  <b>{value}</b>
-                </div>
-              ),
-          )}
-          <b>{invoice.status}</b>
-        </div>
-      </div>
+      <ShippingHeader invoice={invoice} />
       <table>
         <colgroup>
           {[3, 10, 18, 7, 7, 8, 10, 8, 12, 10, 7].map((n, i) => (
@@ -92,6 +61,44 @@ export function ProformaTable({ invoice }: { invoice: PrintableInvoice }) {
           </tr>
         </tbody>
       </table>
+    </div>
+  );
+}
+
+export function ShippingHeader({ invoice }: { invoice: PrintableInvoice }) {
+  const shipment = invoice.shipment ?? {};
+  const details = [
+    ['Number', invoice.number],
+    ['Date', invoice.date.slice(0, 10)],
+    ['Date of Shipment', shipment.date],
+    ['Port of Loading', shipment.loading],
+    ['Destination Port', shipment.port],
+    ['Final Destination', shipment.destination],
+    ['Container', shipment.container],
+  ];
+  return (
+    <div className={styles.parties}>
+      <div>
+        <h3>CONSIGNEE</h3>
+        <b>{shipment.consignee || invoice.customer.name}</b>
+        <div className="whitespace-pre-line">{shipment.address}</div>
+        {shipment.phone && <div>Tel · {shipment.phone}</div>}
+        {shipment.attention && <i>Attn · {shipment.attention}</i>}
+        <h3 className="mt-4">NOTIFY PARTY</h3>
+        <div className="whitespace-pre-line">{shipment.notify || 'As Consignee'}</div>
+      </div>
+      <div>
+        {details.map(
+          ([label, value]) =>
+            value && (
+              <div key={label} className="grid grid-cols-2 gap-2">
+                <span>{label}</span>
+                <b>{value}</b>
+              </div>
+            ),
+        )}
+        <b>{invoice.status}</b>
+      </div>
     </div>
   );
 }
