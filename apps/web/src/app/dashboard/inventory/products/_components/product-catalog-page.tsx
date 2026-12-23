@@ -25,10 +25,9 @@ import {
 import { Plus, Search, Edit, Trash2 } from 'lucide-react';
 
 const FINISHED_CATEGORY_NAME = 'Barang Jadi';
-const SEMI_FINISHED_CATEGORY_NAME = 'Barang Setengah Jadi';
 const MATERIAL_CATEGORY_NAMES = ['Bahan Baku', 'Bahan Tambahan', 'Kemasan'] as const;
 
-export type ProductCatalogVariant = 'finished' | 'materials' | 'semi-finished';
+export type ProductCatalogVariant = 'finished' | 'materials';
 
 export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant }) {
   const queryClient = useQueryClient();
@@ -51,9 +50,7 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
       search: search.trim() ? search.trim() : undefined,
       ...(variant === 'finished'
         ? { finishedGoodsOnly: true as const }
-        : variant === 'semi-finished'
-          ? { semiFinishedGoodsOnly: true as const }
-          : { procurementItemsOnly: true as const }),
+        : { procurementItemsOnly: true as const }),
     }),
     [search, variant],
   );
@@ -90,9 +87,6 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
     if (variant === 'finished') {
       return categories.filter((c: any) => c.name === FINISHED_CATEGORY_NAME);
     }
-    if (variant === 'semi-finished') {
-      return categories.filter((c: any) => c.name === SEMI_FINISHED_CATEGORY_NAME);
-    }
     return categories.filter((c: any) =>
       MATERIAL_CATEGORY_NAMES.includes(c.name as (typeof MATERIAL_CATEGORY_NAMES)[number]),
     );
@@ -106,26 +100,12 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
     return [...categoryOptions, cur];
   }, [editingProduct, categoryOptions, categories]);
 
-  const title =
-    variant === 'finished'
-      ? 'Produk'
-      : variant === 'semi-finished'
-        ? 'Barang setengah jadi'
-        : 'Bahan & kemasan';
-  const subtitle =
-    variant === 'finished'
-      ? 'Harga per satuan stok dan rincian kemasan untuk invoice'
-      : variant === 'semi-finished'
-        ? 'Setengah jadi (mis. krupuk mentah) — HPP dari resep BOM'
-        : 'Bahan baku, tambahan, dan kemasan untuk produksi dan pembelian';
-  const addLabel =
-    variant === 'finished'
-      ? 'Tambah produk'
-      : variant === 'semi-finished'
-        ? 'Tambah setengah jadi'
-        : 'Tambah bahan / kemasan';
   const isProduct = variant === 'finished';
-  const showHpp = variant === 'finished' || variant === 'semi-finished';
+  const title = isProduct ? 'Produk' : 'Bahan & kemasan';
+  const subtitle = isProduct
+    ? 'Harga per satuan stok dan rincian kemasan untuk invoice'
+    : 'Bahan baku, tambahan, dan kemasan untuk produksi dan pembelian';
+  const addLabel = isProduct ? 'Tambah produk' : 'Tambah bahan / kemasan';
 
   const createMutation = useMutation({
     mutationFn: (data: any) => api.createProduct(data),
@@ -188,10 +168,7 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
       cartons: variant === 'finished' ? cartons : undefined,
       purchasePrice:
         isProduct && editingProduct ? undefined : variant === 'materials' ? parseFloat(formData.purchasePrice) : 0,
-      salePrice:
-        variant === 'semi-finished'
-          ? undefined
-          : formData.salePrice === '' ? undefined : Number(formData.salePrice),
+      salePrice: formData.salePrice === '' ? undefined : Number(formData.salePrice),
     };
 
     if (editingProduct) {
@@ -217,11 +194,7 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
       {!editingProduct && categoryOptions.length === 0 && (
         <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3">
           Belum ada kategori yang sesuai di master data. Pastikan seed atau kategori (
-          {variant === 'finished'
-            ? FINISHED_CATEGORY_NAME
-            : variant === 'semi-finished'
-              ? SEMI_FINISHED_CATEGORY_NAME
-              : MATERIAL_CATEGORY_NAMES.join(', ')}
+          {isProduct ? FINISHED_CATEGORY_NAME : MATERIAL_CATEGORY_NAMES.join(', ')}
           ) sudah
           ada.
         </p>
@@ -263,8 +236,7 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
                   <TableHead>Kategori</TableHead>
                   <TableHead>Satuan</TableHead>
                   <TableHead>Harga beli</TableHead>
-                  {variant !== 'semi-finished' && <TableHead>Harga jual</TableHead>}
-                  {showHpp && <TableHead>HPP / satuan</TableHead>}
+                  <TableHead>Harga jual</TableHead>
                   <TableHead className="text-right">Aksi</TableHead>
                 </TableRow>
               </TableHeader>
@@ -274,25 +246,8 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
                     <TableCell className="font-medium">{product.name}</TableCell>
                     <TableCell>{product.category?.name || '-'}</TableCell>
                     <TableCell>{product.unit?.name || '-'}</TableCell>
-                    <TableCell>
-                      {variant === 'semi-finished'
-                        ? '—'
-                        : formatCurrency(product.purchasePrice ?? 0)}
-                    </TableCell>
-                    {variant !== 'semi-finished' && (
-                      <TableCell>{formatCurrency(product.salePrice ?? 0)}</TableCell>
-                    )}
-                    {showHpp && (
-                      <TableCell>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setHppProductId(product.id)}
-                        >
-                          Lihat HPP
-                        </Button>
-                      </TableCell>
-                    )}
+                    <TableCell>{formatCurrency(product.purchasePrice ?? 0)}</TableCell>
+                    <TableCell>{formatCurrency(product.salePrice ?? 0)}</TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-2">
                         <Button variant="ghost" size="sm" onClick={() => openModal(product)}>
@@ -365,19 +320,12 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
                 required
               />
             )}
-            {variant === 'semi-finished' && (
-              <p className="col-span-2 text-sm text-gray-500">
-                HPP dihitung dari BOM. Harga beli master tidak dipakai untuk setengah jadi.
-              </p>
-            )}
-            {variant !== 'semi-finished' && (
-              <Input
-                label={isProduct ? 'Harga' : 'Harga jual'}
-                type="number"
-                value={formData.salePrice}
-                onChange={(e) => setFormData({ ...formData, salePrice: e.target.value })}
-              />
-            )}
+            <Input
+              label={isProduct ? 'Harga' : 'Harga jual'}
+              type="number"
+              value={formData.salePrice}
+              onChange={(e) => setFormData({ ...formData, salePrice: e.target.value })}
+            />
           </div>
           {variant === 'finished' && <CartonEditor rows={cartons} change={setCartons} />}
           {(createMutation.error || updateMutation.error) && <p role="alert" className="text-red-700">

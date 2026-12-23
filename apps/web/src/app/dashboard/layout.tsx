@@ -44,13 +44,8 @@ const navigation: NavItem[] = [
     icon: <Package className="w-5 h-5" />,
     children: [
       { name: 'Produk', href: '/dashboard/inventory/products/finished' },
-      {
-        name: 'Setengah jadi',
-        href: '/dashboard/inventory/products/semi-finished',
-      },
       { name: 'Bahan & kemasan', href: '/dashboard/inventory/products/materials' },
       { name: 'Warehouses', href: '/dashboard/inventory/warehouses' },
-      { name: 'Stok produk jadi', href: '/dashboard/inventory/stock/finished' },
       { name: 'Stok bahan', href: '/dashboard/inventory/stock/materials' },
       { name: 'Movements', href: '/dashboard/inventory/movements' },
     ],

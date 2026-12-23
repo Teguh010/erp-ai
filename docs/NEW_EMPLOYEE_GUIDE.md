@@ -71,18 +71,18 @@ Setelah menyelesaikan panduan ini, karyawan baru dapat menjalankan **full flow**
 
 ## 4. Konsep penting (wajib dibaca)
 
-### 4.1 Stok bahan vs stok produk jadi
+### 4.1 Stok bahan dan katalog produk
 
 | Menu | Isi | Kategori produk |
 |------|-----|-----------------|
 | **Stok bahan** | Bahan baku, tambahan, kemasan | Bahan Baku, Bahan Tambahan, Kemasan |
-| **Stok produk jadi** | Barang siap jual | Barang Jadi |
+| **Produk** | Katalog barang siap jual | Barang Jadi |
 
-Keduanya memakai **database yang sama**; menu hanya **menyaring** jenis barang.
+Periksa riwayat keluar masuk produk di **Inventory → Movements**.
 
 ### 4.2 Stok **tidak** ditambah dari halaman “Stok”
 
-Halaman **Stok bahan** / **Stok produk jadi** hanya **menampilkan jumlah**.
+Halaman **Stok bahan** hanya **menampilkan jumlah**.
 
 Stok berubah melalui:
 
@@ -109,8 +109,8 @@ Stok berubah melalui:
 | Ingin melakukan… | Sidebar → Menu |
 |------------------|----------------|
 | Lihat / tambah bahan | **Inventory** → Bahan & kemasan |
-| Lihat / tambah produk jual | **Inventory** → Produk jadi |
-| Lihat quantity per gudang | **Inventory** → Stok bahan / Stok produk jadi |
+| Lihat / tambah produk jual | **Inventory** → Produk |
+| Lihat jumlah bahan per gudang | **Inventory** → Stok bahan |
 | Kelola gudang | **Inventory** → Warehouses |
 | Koreksi / masuk-keluar manual | **Inventory** → Movements |
 | Supplier & pembelian | **Supply Chain** → Suppliers, Purchase Orders |
@@ -130,7 +130,7 @@ Stok berubah melalui:
 |----|---------|--------|
 | 1 | Login | `admin@erp.com` / `password123` |
 | 2 | Stok bahan | Inventory → Stok bahan → perhatikan item seperti Kardus Box |
-| 3 | Stok produk jadi | Inventory → Stok produk jadi → Krupuk Tempe, Sambel Bawang |
+| 3 | Katalog produk | Inventory → Produk → Krupuk Tempe, Sambel Bawang |
 | 4 | BOM | Production → BOM → lihat resep Krupuk Tempe |
 | 5 | Buat PO | Supply Chain → Purchase Orders → Kardus Box, 10 karton × 10 Pcs = 100 Pcs |
 | 6 | Terima barang | Status: Approved → **Received** + cek gudang otomatis |
@@ -203,14 +203,14 @@ Stok berubah melalui:
 
 1. **Complete** pada order yang sedang berjalan
 2. Sistem menggunakan gudang yang tampil pada halaman produksi.
-3. Verifikasi: **Stok produk jadi** naik, **Movements** → PRODUCTION_FINISH
+3. Verifikasi: **Inventory → Movements** mencatat PRODUCTION_FINISH
 
 ### 7.9 Penjualan
 
 1. Sales → **Customers** → tambah customer bila perlu
 2. Sales → **Orders** → buat order (produk jadi + qty + harga)
 3. Ubah status hingga **Shipped**
-4. Verifikasi: **Stok produk jadi** turun
+4. Verifikasi: **Inventory → Movements** mencatat OUTBOUND
 
 ---
 
@@ -223,7 +223,7 @@ Gunakan setelah setiap simulasi:
 - [ ] Produk jadi terdaftar dengan kategori **Barang Jadi**
 - [ ] **BOM** lengkap
 - [ ] Produksi **Complete**
-- [ ] **Stok produk jadi** sesuai ekspektasi
+- [ ] Jumlah barang siap kirim telah dikonfirmasi dengan gudang
 - [ ] Sales **Shipped**
 - [ ] **Movements** menampilkan jejak lengkap
 
