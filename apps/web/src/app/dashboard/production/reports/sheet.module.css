@@ -31,6 +31,23 @@
   background: #deeffa;
   font-size: 0.75rem;
 }
+.packing :is(th, td) {
+  padding: 0.5rem 0.38rem;
+}
+.packing .workforce {
+  background: #c5e3f7;
+}
+.packing .workersTotal {
+  background: #ecf6fe;
+  color: #164572;
+  font-weight: 700;
+}
+.packing th.workersTotal {
+  background: #c5e3f7;
+}
+.packing thead tr:last-child th {
+  white-space: nowrap;
+}
 .sheet .left {
   text-align: left;
   min-width: 125px;

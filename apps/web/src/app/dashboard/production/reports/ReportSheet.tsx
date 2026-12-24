@@ -2,6 +2,14 @@ import type { ReactNode } from 'react';
 import { fmt, kg, pct, sum, workers, type ReportLine } from '@/lib/work-reports';
 import css from './sheet.module.css';
 
+const roles = [
+  ['tp', 'Packing'],
+  ['prs', 'Pres'],
+  ['tc', 'Cek'],
+  ['tk', 'Kardus'],
+] as const;
+const workforceColumns = roles.length + 1;
+const beforeOutput = 3 + workforceColumns + 1; // No, PO, tanggal, tenaga dan durasi
 const day = (date: string) => date.split('-').reverse().join('/');
 type Props = { line: ReportLine; number: string; packing: boolean; actions?: (i: number) => ReactNode };
 export default function ReportSheet({ line, number, packing, actions }: Props) {
@@ -11,34 +19,21 @@ export default function ReportSheet({ line, number, packing, actions }: Props) {
   const packs = line.reports?.packing ?? [];
   const total = sum(packs, (r) => r.cartons);
   const crumbs = sum(packs, (r) => r.crumbs);
-  const headings = packing
-    ? [
-        'No',
-        'PO',
-        'Tanggal',
-        'Tenaga',
-        'Total tenaga',
-        'Durasi (jam)',
-        'Hasil karton',
-        'Total (kg)',
-        'Remukan (kg)',
-        '%',
-      ]
-    : [
-        'No',
-        'Tanggal',
-        'Aktivitas',
-        ...(bottles ? ['Pekerja (L)', 'Pekerja (P)'] : ['Jumlah pekerja']),
-        'Jam mulai',
-        'Jam selesai',
-        'Minyak (L)',
-        bottles ? 'Bahan masuk (kg)' : 'Bahan keluar (kg)',
-        'Bahan dipakai (kg)',
-        bottles ? 'Hasil (botol)' : 'Hasil (kg)',
-        'Rusak / susut (kg)',
-        'Keterangan',
-        'Kendala',
-      ];
+  const headings = [
+    'No',
+    'Tanggal',
+    'Aktivitas',
+    ...(bottles ? ['Pekerja (L)', 'Pekerja (P)'] : ['Jumlah pekerja']),
+    'Jam mulai',
+    'Jam selesai',
+    'Minyak (L)',
+    bottles ? 'Bahan masuk (kg)' : 'Bahan keluar (kg)',
+    'Bahan dipakai (kg)',
+    bottles ? 'Hasil (botol)' : 'Hasil (kg)',
+    'Rusak / susut (kg)',
+    'Keterangan',
+    'Kendala',
+  ];
   const people = bottles ? 2 : 1;
   return (
     <section className={css.sheet}>
@@ -64,14 +59,53 @@ export default function ReportSheet({ line, number, packing, actions }: Props) {
           </>
         )}
       </div>
-      <table>
+      <table className={packing ? css.packing : undefined}>
         <thead>
-          <tr>
-            {headings.map((h) => (
-              <th key={h}>{h}</th>
-            ))}
-            {actions && <th>Aksi</th>}
-          </tr>
+          {packing ? (
+            <>
+              <tr>
+                <th scope="col" rowSpan={2}>
+                  No
+                </th>
+                <th scope="col" rowSpan={2}>
+                  PO
+                </th>
+                <th scope="col" rowSpan={2}>
+                  Tanggal
+                </th>
+                <th scope="colgroup" colSpan={workforceColumns} className={css.workforce}>
+                  Tenaga (orang)
+                </th>
+                {['Durasi (jam)', 'Hasil karton', 'Total (kg)', 'Remukan (kg)', '%'].map((h) => (
+                  <th scope="col" rowSpan={2} key={h}>
+                    {h}
+                  </th>
+                ))}
+                {actions && (
+                  <th scope="col" rowSpan={2}>
+                    Aksi
+                  </th>
+                )}
+              </tr>
+              <tr>
+                {roles.map(([key, label]) => (
+                  <th scope="col" key={key} title={key.toUpperCase()}>
+                    {label}
+                  </th>
+                ))}
+                <th scope="col" className={css.workersTotal}>
+                  Total
+                </th>
+              </tr>
+            </>
+          ) : (
+            <tr>
+              {headings.map((h) => (
+                <th key={h}>{h}</th>
+              ))}
+              {actions && <th>Aksi</th>}
+            </tr>
+          )}
         </thead>
         {packing ? (
           <tbody>
@@ -80,12 +114,10 @@ export default function ReportSheet({ line, number, packing, actions }: Props) {
                 <td>{i + 1}</td>
                 <td>{number}</td>
                 <td>{day(r.date)}</td>
-                <td className={css.left}>
-                  TP {r.tp} · PRS {r.prs}
-                  <br />
-                  TC {r.tc} · TK {r.tk}
-                </td>
-                <td>{workers(r)}</td>
+                {roles.map(([key]) => (
+                  <td key={key}>{fmt(r[key])}</td>
+                ))}
+                <td className={css.workersTotal}>{fmt(workers(r))}</td>
                 <td>{fmt(r.hours)}</td>
                 <td>{fmt(r.cartons)}</td>
                 <td>{fmt(kg(line) * r.cartons)}</td>
@@ -95,18 +127,18 @@ export default function ReportSheet({ line, number, packing, actions }: Props) {
               </tr>
             ))}
             <tr className={css.total}>
-              <td colSpan={6}>Total</td>
+              <td colSpan={beforeOutput}>Total</td>
               <td>{fmt(total)}</td>
               <td>{fmt(kg(line) * total)}</td>
               <td>{fmt(crumbs)}</td>
               <td>{pct(crumbs, kg(line) * total)}</td>
             </tr>
             <tr className={css.total}>
-              <td colSpan={6}>Order qty</td>
+              <td colSpan={beforeOutput}>Order qty</td>
               <td>{fmt(line.ordered)}</td>
             </tr>
             <tr className={css.total}>
-              <td colSpan={6}>Selisih</td>
+              <td colSpan={beforeOutput}>Selisih</td>
               <td>{fmt(total - line.ordered)}</td>
             </tr>
           </tbody>
