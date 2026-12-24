@@ -51,7 +51,7 @@ progress{width:100%;accent-color:#07675f}
 <ol>
 <li>Masukkan nomor PO, nomor invoice, pelanggan, dan tanggal. Pilih profil PT atau isi identitas penerbit. <b>Simpan profil PT</b> agar dapat digunakan Super Admin di perangkat lain.</li>
 <li>Isi informasi pengiriman. Pilih produk, kemasan dan jumlah karton lalu klik <b>Tambah produk</b>. Untuk produk baru isi kemasan melalui Inventory → Produk.</li>
-<li>Isi produksi aktual dan koreksi jumlah kirim jika perlu. Misalnya PO 60 memesan 1.000 karton, produksi baru 890 dan draft masih mencantumkan 1.000. Periksa jumlah yang benar-benar dikirim. Stok tidak otomatis berubah di menu ini.</li>
+<li>Simpan draft terlebih dahulu. Catat hasil karton di <b>Production → Laporan Packing</b> untuk memperbarui produksi aktual. Koreksi jumlah kirim jika perlu. Misalnya PO 60 memesan 1.000 karton, produksi baru 890 dan draft masih mencantumkan 1.000. Periksa jumlah yang benar-benar dikirim. Stok tidak otomatis berubah di menu ini.</li>
 <li>Di <b>Inventory → Produk → Kemasan proforma</b>, isi berat kardus dan pembungkus tanpa produk sekali per varian. Saat produk ditambahkan ke PO, sistem menghitung berat kotor otomatis. Contoh 14 pack × 200 g + 0,8 kg kemasan = 3,6 kg per karton. Untuk baris lama, isi kemasan di <b>Edit PO</b>. Jika timbangan berbeda, isi <b>Hasil timbang / karton</b>. Kosongkan untuk kembali ke perhitungan otomatis.</li>
 <li>Isi tanggal best before sesuai data sebenarnya untuk setiap baris yang dikirim. Bila tanggal berbeda, pisahkan menjadi beberapa baris. Klik <b>Simpan draft</b>.</li>
 <li>Buka tab <b>Produksi</b> untuk membandingkan pesanan dan hasil. Invoice Real dan Invoice FWD memakai harga yang sama. Packing List memuat berat serta volume. Product Expired menampilkan tanggal best before. Jumlah kirim nol tidak muncul di empat dokumen pengiriman.</li>
@@ -140,7 +140,15 @@ for (const check of checks) check.onchange = () => {
 <h2 id="biaya">5. Cek biaya dan catat pengemasan</h2>
 <p><b>HPP</b> berarti harga pokok produksi. Buka detail pesanan selesai di Production → Orders untuk melihat biaya per satuan dan total pesanan. Di <b>Production → HPP harian</b>, pilih rentang tanggal yang mencakup tanggal selesai. Bandingkan HPP harian dengan harga jual di katalog.</p>
 <p>Contoh jika HPP Rp8.000 dan harga jual Rp10.000, selisihnya Rp2.000 per satuan sebelum biaya lain. Jika muncul <b>Di bawah HPP</b>, laporkan ke penanggung jawab harga. Jika harga kosong, periksa katalog produk jadi.</p>
-<p>Di <b>Production → Laporan Packaging → Tambah Laporan</b>, isi tanggal, aktivitas, jumlah tenaga perempuan dan laki-laki, serta hasil kemasan. Simpan dan cek hasil per tenaga. Contoh 120 kemasan dibagi 4 orang menghasilkan 30 kemasan per orang. Tetap selesaikan order produksi untuk mencatat hasil ke stok.</p>
+<h3>Catat produksi dan packing per PO</h3>
+<p>Untuk latihan, pilih <b>DEMO-59</b> jika tersedia. Di Laporan Packing, pilih Keripik Pisang. Empat catatan menghasilkan 116 karton dari pesanan 170 karton. Selisihnya −54 karton.</p>
+<ol>
+<li>Di <b>Inventory → Produk</b>, pilih jenis proses produksi saat mengubah produk. Untuk PO lama tanpa tautan produk, pilih proses langsung di laporan.</li>
+<li>Di <b>Production → Laporan Produksi</b>, pilih PO Customer, lalu pilih baris produk dan klik <b>Tambah laporan</b>. Periksa target dan penanggung jawab yang berlaku untuk seluruh baris tersebut. Isi pekerja laki-laki dan perempuan. Penggorengan dihitung dalam kg, pengolahan dalam botol. Gunakan <b>Tambah bahan</b> untuk merinci bahan pengolahan.</li>
+<li>Di <b>Production → Laporan Packing</b>, pilih PO dan baris produk yang sama. Isi jumlah tenaga packing (TP), pres (PRS), cek (TC), kardus (TK), durasi, hasil karton, dan remukan. Simpan setiap sesi terpisah meskipun tanggalnya sama.</li>
+<li>Total karton menggantikan produksi aktual di PO. Jika PO lama sudah punya angka manual, masukkan juga hasil terdahulu. Menghapus catatan terakhir menjadikan aktual nol. Jumlah kirim tetap terpisah. Kedua laporan tidak mengubah stok.</li>
+<li>Klik <b>Cetak / Simpan PDF</b>. PO final bisa dicetak. Untuk koreksi, minta Super Admin membuat revisi PO. Catatan lama tanpa PO tersedia melalui tautan di halaman Laporan Packing.</li>
+</ol>
 <h2 id="jual">6. Jual dan kirim barang</h2>
 <aside><b>Jika ada beberapa gudang</b>, konfirmasikan gudang pengiriman dengan admin terlebih dahulu. Saat Shipped, aplikasi mengurangi stok dari gudang pertama yang dikembalikan sistem. Pengguna belum dapat memilih gudang pada langkah ini.</aside>
 <ol><li>Konfirmasikan jumlah barang siap kirim kepada petugas gudang. Untuk latihan, gunakan produk yang sudah tersedia jika produksi belum bisa dijalankan.</li>

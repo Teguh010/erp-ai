@@ -63,7 +63,7 @@ class ApiClient {
   }
   async savePO(order:Order):Promise<Order> {
     const {id,number,invoiceNo,revision,customerId,payload}=order;
-    const data={number,invoiceNo,revision,customerId,payload:{...payload,customerName:undefined}};
+    const data={number,invoiceNo,revision,customerId,payload:{...payload,customerName:undefined,lines:payload.lines.map(line=>({...line,reports:undefined}))}};
     return (await (id ? this.client.put('/sales/customer-pos/'+id,data) : this.client.post('/sales/customer-pos',data))).data.data;
   }
   async changePO(order:Order, action:'finalize'|'revise'):Promise<Order> {
@@ -167,6 +167,7 @@ class ApiClient {
   }
 
   async createProduct(data: {
+    productionProcess?: string | null;
     cartons?: Carton[];
     name: string;
     categoryId: string;
@@ -179,6 +180,7 @@ class ApiClient {
   }
 
   async updateProduct(id: string, data: Partial<{
+    productionProcess?: string | null;
     cartons?: Carton[];
     name: string;
     categoryId: string;
@@ -413,6 +415,18 @@ class ApiClient {
   async getDailyHpp(params?: { from?: string; to?: string; productId?: string }) {
     const response = await this.client.get('/production/hpp/daily', { params });
     return response.data;
+  }
+
+  async reportOrders(): Promise<import('./work-reports').OrderRef[]> {
+    return (await this.client.get('/production/work-reports')).data.data;
+  }
+
+  async reportOrder(id: string): Promise<import('./work-reports').ReportOrder> {
+    return (await this.client.get('/production/work-reports/' + id)).data.data;
+  }
+
+  async saveReport(id: string, kind: 'production' | 'packing', data: object) {
+    return this.client.put('/production/work-reports/' + id + '/' + kind, data);
   }
 
   // Production - Laporan Packaging

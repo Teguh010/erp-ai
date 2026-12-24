@@ -10,6 +10,7 @@
   },
   "scripts": {
     "build": "nest build",
+    "seed:reports": "tsx prisma/seed-reports.ts",
     "seed:po": "tsx prisma/seed-po.ts",
     "seed:hpp": "tsx prisma/seed-hpp.ts",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",

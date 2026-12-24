@@ -83,7 +83,13 @@ Untuk database latihan yang sudah memiliki ketiga BOM contoh, jalankan `npm run 
 
 Dari `apps/api`, jalankan `npm run seed:po` pada database latihan setelah sinkronisasi skema untuk menambahkan contoh PO 60. Nomor PO 60 yang sudah ada akan dilewati. Buka **Sales → PO Customer → Detail**. Profil PT yang disimpan dari menu ini tersedia untuk seluruh Super Admin di database yang sama. Invoice terpisah tetap di menu Invoice.
 
-Jumlah pesanan, hasil produksi dan jumlah kirim dicatat manual tanpa mutasi stok. Harga Invoice Real dan Invoice FWD memakai harga per pack yang sama. Empat dokumen pengiriman hanya menampilkan baris dengan jumlah kirim positif. Isi berat kemasan (kg) per varian di Produk. Saat ditambahkan ke PO, berat kotor per karton dihitung dari gram per pack × isi karton ÷ 1.000 + berat kemasan. Untuk PO lama, lengkapi kemasan lewat Edit PO. Hasil timbang opsional menggantikan hitungan otomatis sampai dikosongkan. Isi best before sebelum finalisasi. Gunakan **Buat revisi** untuk mengubah dokumen final tanpa menimpa arsip sebelumnya.
+Jumlah pesanan dan jumlah kirim dicatat terpisah. Produksi aktual mengikuti jumlah karton pada **Production → Laporan Packing**. Laporan pertama menggantikan angka aktual manual sebelumnya. Catatan penggorengan dan pengolahan di **Production → Laporan Produksi** dihitung dalam kg dan botol. Kedua laporan disimpan per baris PO dan tidak mengubah stok. PO final perlu direvisi sebelum catatan diubah.
+
+Dari `apps/api`, jalankan `npm run seed:reports` untuk menambahkan draft **DEMO-59** beserta laporan produksi dan packing tiga produk. Seed ini melewati nomor yang sudah ada dan tidak mengubah stok.
+
+Jenis proses di **Inventory → Produk** membutuhkan kolom opsional `Product.productionProcess`. Jalankan sinkronisasi skema sesuai metode deployment API sebelum memakai fitur ini. Laporan lama tetap tersedia melalui **Laporan lama tanpa PO**.
+
+Harga Invoice Real dan Invoice FWD memakai harga per pack yang sama. Empat dokumen pengiriman hanya menampilkan baris dengan jumlah kirim positif. Isi berat kemasan (kg) per varian di Produk. Saat ditambahkan ke PO, berat kotor per karton dihitung dari gram per pack × isi karton ÷ 1.000 + berat kemasan. Untuk PO lama, lengkapi kemasan lewat Edit PO. Hasil timbang opsional menggantikan hitungan otomatis sampai dikosongkan. Isi best before sebelum finalisasi. Gunakan **Buat revisi** untuk mengubah dokumen final tanpa menimpa arsip sebelumnya.
 
 Run the API in development mode (gunakan Node **20 LTS** — lihat `.nvmrc`):
 

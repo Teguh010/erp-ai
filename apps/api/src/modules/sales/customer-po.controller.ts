@@ -1,3 +1,4 @@
+import type { Reports } from '../production/work-report.controller';
 import { applyCartonWeight } from '../inventory/carton-weight';
 import {
   BadRequestException,
@@ -19,6 +20,7 @@ import {
   IsArray,
   IsDateString,
   IsInt,
+  IsUUID,
   IsNumber,
   IsObject,
   IsOptional,
@@ -49,6 +51,9 @@ class Shipping extends ShipmentDto {
 }
 
 class Line {
+  @IsOptional() @IsUUID() reportId?: string;
+  declare reports?: Reports;
+
   @IsOptional() @IsNumber() @Min(0.001) @Max(1000000) measuredGrossKg?: number;
   @IsOptional() @IsString() productId?: string;
   @Matches(/\S/) @MaxLength(191) description: string;
@@ -106,6 +111,59 @@ export function validateOrder(data: OrderData, final = false) {
   }
   if (final && !count)
     throw new BadRequestException('Jumlah pengiriman masih kosong.');
+}
+
+export function preserveReports(previous: OrderData, next: OrderData) {
+  // Legacy lines have no report ID. Preserve their existing quantity once,
+  // but never accept a new manual actual through the PO editor.
+  const legacy = previous.lines.filter((l) => !l.reportId && l.actual > 0);
+  const tracked = new Map(
+    previous.lines.filter((l) => l.reportId).map((l) => [l.reportId, l]),
+  );
+  for (const line of next.lines) {
+    if (!line.reportId) {
+      if (line.actual) {
+        const match = legacy.findIndex(
+          (old) =>
+            old.productId === line.productId &&
+            old.description === line.description &&
+            old.carton.grams === line.carton.grams &&
+            old.carton.packs === line.carton.packs &&
+            old.carton.code === line.carton.code &&
+            old.actual === line.actual,
+        );
+        if (match < 0)
+          throw new BadRequestException(
+            'Gunakan Laporan Packing untuk mengubah produksi aktual.',
+          );
+        legacy.splice(match, 1);
+      }
+      continue;
+    }
+    const old = tracked.get(line.reportId);
+    if (
+      !old ||
+      old.productId !== line.productId ||
+      old.description !== line.description ||
+      old.carton.grams !== line.carton.grams ||
+      old.carton.packs !== line.carton.packs ||
+      old.carton.code !== line.carton.code
+    )
+      throw new BadRequestException(
+        'Baris dengan laporan tidak bisa diganti produknya.',
+      );
+    line.reports = old.reports;
+    line.actual = old.actual;
+    tracked.delete(line.reportId);
+  }
+  if (
+    [...tracked.values()].some(
+      (l) => l.reports?.packing?.length || l.reports?.production?.rows.length,
+    )
+  )
+    throw new BadRequestException(
+      'Hapus laporan produksi dan packing sebelum menghapus baris PO.',
+    );
 }
 
 function snapshot(data: object): Prisma.InputJsonObject {
@@ -203,11 +261,21 @@ export class CustomerPoController {
 
   @Post()
   async create(@Body() dto: SaveOrder) {
+    for (const line of dto.payload.lines) {
+      delete line.reportId;
+      line.actual = 0;
+    }
     return this.db.customerPO.create({ data: await this.fields(dto) });
   }
 
   @Put(':id')
   async update(@Param('id') id: string, @Body() dto: SaveOrder) {
+    const previous = await this.db.customerPO.findUnique({ where: { id } });
+    if (!previous || previous.finalized || previous.revision !== dto.revision)
+      throw new ConflictException(
+        'PO sudah berubah atau final. Buka ulang PO.',
+      );
+    preserveReports(previous.payload as unknown as OrderData, dto.payload);
     const fields = await this.fields(dto);
     return this.db.$transaction(async (tx) => {
       const changed = await tx.customerPO.updateMany({

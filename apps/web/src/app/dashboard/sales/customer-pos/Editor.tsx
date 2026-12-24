@@ -178,7 +178,7 @@ function Lines({ lines, change }: { lines: Line[]; change: (rows: Line[]) => voi
     <section className={css.block}>
       <h2>Produk & realisasi</h2>
       <p>
-        Jumlah kirim awal mengikuti pesanan. Setelah ditambahkan, ketiga jumlah dapat diubah terpisah.
+        Jumlah kirim awal mengikuti pesanan. Produksi aktual mengikuti Laporan Packing. Jumlah kirim bisa diubah terpisah.
         Berat kemasan diambil dari master saat produk ditambahkan. Jika kosong, isi di sini.
         Kosongkan hasil timbang untuk kembali ke hitungan otomatis. Isi best before sebelum finalisasi.
       </p>
@@ -193,6 +193,8 @@ function Lines({ lines, change }: { lines: Line[]; change: (rows: Line[]) => voi
               type="button"
               variant="ghost"
               size="sm"
+              disabled={!!line.reports?.packing?.length || !!line.reports?.production?.rows.length}
+              title="Hapus laporan terkait sebelum menghapus baris"
               onClick={() => change(lines.filter((_, j) => j !== i))}
             >
               Hapus
@@ -210,6 +212,8 @@ function Lines({ lines, change }: { lines: Line[]; change: (rows: Line[]) => voi
                 key={k}
                 label={label}
                 type="number"
+                readOnly={k === 'actual'}
+                className={k === 'actual' ? 'bg-gray-100' : ''}
                 min={k === 'ordered' ? 1 : 0}
                 max={10000000}
                 required

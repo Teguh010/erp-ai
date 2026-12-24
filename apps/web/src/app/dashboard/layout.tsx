@@ -56,7 +56,8 @@ const navigation: NavItem[] = [
     children: [
       { name: 'Orders', href: '/dashboard/production/orders' },
       { name: 'BOM', href: '/dashboard/production/bom' },
-      { name: 'Laporan Packaging', href: '/dashboard/production/packaging' },
+      { name: 'Laporan Produksi', href: '/dashboard/production/reports', roles: ['ADMIN', 'SUPER_ADMIN', 'PRODUCTION_MANAGER'] },
+      { name: 'Laporan Packing', href: '/dashboard/production/packaging', roles: ['ADMIN', 'SUPER_ADMIN', 'PRODUCTION_MANAGER'] },
       { name: 'HPP harian', href: '/dashboard/production/hpp-daily' },
     ],
   },

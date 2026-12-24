@@ -69,6 +69,7 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
   const [tab, setTab] = useState<(typeof materialTabs)[number]>(materialTabs[0]);
   const [search, setSearch] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [processType, setProcessType] = useState('');
   const [cartons, setCartons] = useState<Carton[]>([]);
   const [editingProduct, setEditingProduct] = useState<any>(null);
   const [formData, setFormData] = useState({
@@ -165,6 +166,7 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
   });
 
   const openModal = (product?: any) => {
+    setProcessType(product?.productionProcess ?? '');
     setCartons((product?.cartons ?? []).map(withPackaging));
     createMutation.reset();
     updateMutation.reset();
@@ -200,6 +202,7 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
       ? {
           ...fields,
           cartons,
+          productionProcess: processType || null,
           purchasePrice: editingProduct ? undefined : 0,
           salePrice: price === '' ? undefined : Number(price),
         }
@@ -368,6 +371,15 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
               required={!isProduct}
             />
           </div>
+          {isProduct && (
+            <Select label="Jenis proses produksi" value={processType}
+              onChange={(e) => setProcessType(e.target.value)}
+              options={[
+                { value: '', label: 'Pilih saat membuat laporan' },
+                { value: 'frying', label: 'Penggorengan (kg)' },
+                { value: 'processing', label: 'Pengolahan (botol)' },
+              ]} />
+          )}
           {variant === 'finished' && <CartonEditor rows={cartons} change={setCartons} />}
           {(createMutation.error || updateMutation.error) && <p role="alert" className="text-red-700">
             {getApiErrorMessage(createMutation.error || updateMutation.error)}

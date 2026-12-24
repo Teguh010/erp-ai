@@ -1,3 +1,4 @@
+import { seedWorkReports } from './demo-work-reports';
 import { seedCustomerPO } from './demo-po';
 import { seedDailyHpp } from './demo-daily-hpp';
 import { seedDemoPackaging } from './demo-packaging';
@@ -132,6 +133,7 @@ async function main() {
   }
 
   await prisma.$transaction(seedCustomerPO);
+  await prisma.$transaction(seedWorkReports);
 
   // ==================== AI DOCUMENTS ====================
   console.log('Creating sample AI documents...');

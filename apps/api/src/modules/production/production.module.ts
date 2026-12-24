@@ -1,3 +1,4 @@
+import { WorkReportController } from './work-report.controller';
 import { Module } from '@nestjs/common';
 import { ProductionController } from './production.controller';
 import { ProductionService } from './production.service';
@@ -5,7 +6,7 @@ import { InventoryModule } from '../inventory/inventory.module';
 
 @Module({
   imports: [InventoryModule],
-  controllers: [ProductionController],
+  controllers: [ProductionController, WorkReportController],
   providers: [ProductionService],
   exports: [ProductionService],
 })

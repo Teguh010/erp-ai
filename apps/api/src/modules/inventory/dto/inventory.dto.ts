@@ -1,5 +1,6 @@
 import {
   IsString,
+  IsIn,
   IsNumber,
   IsArray,
   ValidateNested,
@@ -52,6 +53,11 @@ export class CartonDto {
 }
 
 class ProductPackagingDto {
+  @IsOptional()
+  @IsIn(['frying', 'processing'])
+  productionProcess?: string;
+
+
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(100)
