@@ -75,14 +75,14 @@ Setelah menyelesaikan panduan ini, karyawan baru dapat menjalankan **full flow**
 
 | Menu | Isi | Kategori produk |
 |------|-----|-----------------|
-| **Stok bahan** | Bahan dan kemasan | Bahan Baku, Kemasan |
+| **Bahan & kemasan** | Harga, stok dan status | Bahan Baku, Kemasan |
 | **Produk** | Katalog barang siap jual | Barang Jadi |
 
 Periksa riwayat keluar masuk produk di **Inventory → Movements**.
 
 ### 4.2 Stok **tidak** ditambah dari halaman “Stok”
 
-Halaman **Stok bahan** hanya **menampilkan jumlah**.
+Kolom **Stok** di **Bahan & kemasan** menampilkan total jumlah di semua gudang aktif.
 
 Stok berubah melalui:
 
@@ -98,7 +98,7 @@ Stok berubah melalui:
 ### 4.3 Contoh: Kardus Box
 
 - Terdaftar sebagai produk kategori **Kemasan**
-- Muncul di **Stok bahan**
+- Muncul di **Bahan & kemasan → Kemasan**
 - Bisa bertambah lewat **PO** atau **Movements INBOUND**
 - Berkurang saat **produksi** jika masuk BOM (mis. Krupuk Tempe)
 
@@ -110,7 +110,7 @@ Stok berubah melalui:
 |------------------|----------------|
 | Lihat / tambah bahan | **Inventory** → Bahan & kemasan |
 | Lihat / tambah produk jual | **Inventory** → Produk |
-| Lihat jumlah bahan per gudang | **Inventory** → Stok bahan |
+| Lihat jumlah bahan | **Inventory** → Bahan & kemasan → Bahan |
 | Kelola gudang | **Inventory** → Warehouses |
 | Koreksi / masuk-keluar manual | **Inventory** → Movements |
 | Supplier & pembelian | **Supply Chain** → Suppliers, Purchase Orders |
@@ -129,7 +129,7 @@ Stok berubah melalui:
 | No | Langkah | Detail |
 |----|---------|--------|
 | 1 | Login | `admin@erp.com` / `password123` |
-| 2 | Stok bahan | Inventory → Stok bahan → perhatikan item seperti Kardus Box |
+| 2 | Stok bahan | Inventory → Bahan & kemasan → Kemasan → Kardus Box |
 | 3 | Katalog produk | Inventory → Produk → Krupuk Tempe, Sambel Bawang |
 | 4 | BOM | Production → BOM → lihat resep Krupuk Tempe |
 | 5 | Buat PO | Supply Chain → Purchase Orders → Kardus Box, 10 karton × 10 Pcs = 100 Pcs |
@@ -166,7 +166,7 @@ Stok berubah melalui:
 1. Supply Chain → **Suppliers** (pilih atau buat supplier)
 2. **Purchase Orders** → buat PO → isi jumlah karton, isi per karton dan harga per karton, lalu klik **Add line**
 3. **Approved** → **Received** + cek gudang otomatis
-4. Cek **Stok bahan** dan **Movements**
+4. Cek kolom **Stok** di **Bahan & kemasan** dan riwayat di **Movements**
 
 **Opsi B — Manual:**
 

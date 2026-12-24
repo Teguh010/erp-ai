@@ -46,7 +46,6 @@ const navigation: NavItem[] = [
       { name: 'Produk', href: '/dashboard/inventory/products/finished' },
       { name: 'Bahan & kemasan', href: '/dashboard/inventory/products/materials' },
       { name: 'Warehouses', href: '/dashboard/inventory/warehouses' },
-      { name: 'Stok bahan', href: '/dashboard/inventory/stock/materials' },
       { name: 'Movements', href: '/dashboard/inventory/movements' },
     ],
   },

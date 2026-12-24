@@ -8,6 +8,7 @@ import CartonEditor from './CartonEditor';
 import { withPackaging, type Carton } from '@/lib/cartons';
 import { getApiErrorMessage, formatCurrency } from '@/lib/utils';
 import {
+  Badge,
   Card,
   CardHeader,
   CardContent,
@@ -31,6 +32,37 @@ const materialTabs = [
 ] as const;
 
 export type ProductCatalogVariant = 'finished' | 'materials';
+
+async function loadMaterialStock() {
+  const totals = new Map<string, number>();
+  for (let page = 1; ; page++) {
+    const response = await api.getStock({ procurementItemsOnly: true, limit: 500, page });
+    const result = response.data;
+    const rows = Array.isArray(result) ? result : result.data;
+    for (const row of rows) {
+      if (row.warehouse?.deletedAt) continue;
+      totals.set(row.productId, (totals.get(row.productId) ?? 0) + row.quantity);
+    }
+    if (page >= (result.meta?.totalPages ?? response.meta?.totalPages ?? 1)) return totals;
+  }
+}
+
+function StockCells({ quantity }: { quantity?: number }) {
+  return (
+    <>
+      <TableCell className="text-right font-semibold tabular-nums">
+        {quantity == null ? '—' : quantity.toLocaleString('id-ID')}
+      </TableCell>
+      <TableCell className="text-center">
+        {quantity == null ? '—' : (
+          <Badge variant={quantity > 0 ? 'success' : 'warning'}>
+            {quantity > 0 ? 'Ada stok' : 'Kosong'}
+          </Badge>
+        )}
+      </TableCell>
+    </>
+  );
+}
 
 export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant }) {
   const queryClient = useQueryClient();
@@ -61,6 +93,13 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
   const { data: productsData, isLoading } = useQuery({
     queryKey: ['products', variant, listParams],
     queryFn: () => api.getProducts(listParams),
+  });
+
+  const stock = useQuery({
+    queryKey: ['stock', 'materials', 'totals'],
+    queryFn: loadMaterialStock,
+    enabled: variant === 'materials',
+    staleTime: 0,
   });
 
   const { data: categoriesData } = useQuery({
@@ -98,7 +137,7 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
   const title = isProduct ? 'Produk' : 'Bahan & kemasan';
   const subtitle = isProduct
     ? 'Harga per satuan stok dan rincian kemasan untuk invoice'
-    : 'Bahan dan kemasan untuk produksi dan pembelian';
+    : 'Harga dan jumlah stok bahan serta kemasan';
   const itemLabel = isProduct ? 'produk' : tab.label.toLowerCase();
   const addLabel = 'Tambah ' + itemLabel;
 
@@ -207,6 +246,14 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
           </nav>
         )}
         <CardHeader>
+          {!isProduct && stock.isError && (
+            <p role="alert" className="mb-3 text-sm text-red-700">
+              Stok belum bisa dimuat.{' '}
+              <button type="button" className="underline" onClick={() => stock.refetch()}>
+                Coba lagi
+              </button>
+            </p>
+          )}
           {categoriesData && !category && (
             <p className="mb-3 text-sm text-amber-700">
               Kategori {categoryName} belum tersedia di master data.
@@ -225,7 +272,7 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
           </div>
         </CardHeader>
         <CardContent className="p-0">
-          {isLoading ? (
+          {isLoading || (!isProduct && stock.isLoading) ? (
             <div className="flex items-center justify-center h-32">
               <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
             </div>
@@ -245,6 +292,8 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
                   <TableHead>Nama</TableHead>
                   <TableHead>Satuan</TableHead>
                   <TableHead className="text-right">Harga</TableHead>
+                  <TableHead className="text-right">Stok</TableHead>
+                  <TableHead className="text-center">Status</TableHead>
                   <TableHead className="text-right">Aksi</TableHead>
                 </TableRow>
               </TableHeader>
@@ -256,6 +305,7 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
                     <TableCell className="text-right tabular-nums">
                       {formatCurrency(product.purchasePrice ?? 0)}
                     </TableCell>
+                    <StockCells quantity={stock.isSuccess ? stock.data.get(product.id) ?? 0 : undefined} />
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-2">
                         <Button variant="ghost" size="sm" onClick={() => openModal(product)}>
@@ -278,7 +328,7 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
                 ))}
                 {products.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={4} className="text-center text-gray-500 py-8">
+                    <TableCell colSpan={6} className="text-center text-gray-500 py-8">
                       Tidak ada data
                     </TableCell>
                   </TableRow>

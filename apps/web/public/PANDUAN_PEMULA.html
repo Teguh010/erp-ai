@@ -31,7 +31,7 @@ progress{width:100%;accent-color:#07675f}
 <p>Konfirmasikan jumlah Krupuk Tempe yang siap dikirim kepada petugas gudang. Jika ada minimal 2 karton, langsung lanjut ke langkah 3.</p>
 <details><summary>Stok kurang? Buka langkah pembelian dan produksi</summary>
 <ol><li>Di <b>Production → BOM</b>, lihat resep. Untuk membuat 2 karton dari nol, resep demo memerlukan 2 satuan Krupuk Mentah, 6 satuan Minyak Goreng dan 50 Pcs Kardus Box. Jika hanya kurang 1 karton, gunakan setengah kebutuhan itu.</li>
-<li>Cek <b>Inventory → Stok bahan</b>. Misalnya Anda kekurangan 50 Kardus Box. Buka <b>Supply Chain → Purchase Orders → New Order</b>. Pilih pemasok dan Kardus Box. Jika isi satu karton 10 Pcs, isi Qty 5, Isi / karton 10 dan harga per karton sesuai pembelian. Klik <b>Add line → Create order</b>.</li>
+<li>Cek <b>Inventory → Bahan &amp; kemasan → Kemasan</b>. Misalnya Anda kekurangan 50 Kardus Box. Buka <b>Supply Chain → Purchase Orders → New Order</b>. Pilih pemasok dan Kardus Box. Jika isi satu karton 10 Pcs, isi Qty 5, Isi / karton 10 dan harga per karton sesuai pembelian. Klik <b>Add line → Create order</b>.</li>
 <li>Setelah disetujui, pilih <b>Approved</b>. Saat seluruh barang benar-benar tiba, pilih <b>Received</b>. Cek gudang otomatis dan angka 5 × 10 = 50 Pcs, lalu klik <b>Confirm received</b>. Jika Krupuk Mentah kurang, produksi dahulu sesuai resepnya.</li>
 <li>Di <b>Production → Orders → New Order</b>, pilih Krupuk Tempe, isi jumlah yang kurang dan klik <b>Create Order</b>. Klik ikon ▶ <b>Start Production</b> saat mulai. Setelah hasil sesuai pesanan, klik <b>Complete Production</b>. Cek transaksi <b>PRODUCTION_FINISH</b> di <b>Inventory → Movements</b>.</li></ol></details>
 <label><input type="checkbox"> Tersedia minimal 2 karton</label></section>
@@ -97,10 +97,10 @@ for (const check of checks) check.onchange = () => {
 <h2 id="masuk">1. Masuk dan baca stok pertama Anda</h2>
 <ol><li>Buka alamat ERP dari admin di browser. Jika aplikasi dijalankan di komputer Anda sesuai panduan proyek, buka <b>http://localhost:3001</b>. Alamat ini hanya berlaku di komputer yang menjalankan aplikasi web tersebut.</li>
 <li>Isi <b>Email</b> dan <b>Password</b>, lalu klik <b>Sign in</b>. Untuk latihan, minta akun demo dari admin. Gunakan akun pribadi saat bekerja.</li>
-<li>Di Dashboard, klik <b>Inventory</b> pada menu samping untuk membuka submenu. Pilih <b>Stok bahan</b>. Cari baris <b>Kardus Box</b> atau bahan yang Anda kenal. Catat gudang, satuan, dan jumlah awal.</li>
+<li>Di Dashboard, klik <b>Inventory</b> pada menu samping untuk membuka submenu. Pilih <b>Bahan &amp; kemasan → Kemasan</b>. Cari <b>Kardus Box</b>. Periksa satuan, stok, dan status.</li>
 <li>Buka <b>Inventory → Produk</b>. Periksa satuan dan kemasan <b>Krupuk Tempe</b>. Jika barang contoh tidak ada, gunakan barang yang tersedia di tempat Anda.</li>
 <li>Buka <b>Inventory → Movements</b>. Baca satu baris dari tanggal, jenis transaksi, produk, gudang, jumlah, hingga referensi. Referensi membantu mencocokkan perubahan dengan dokumen asal.</li></ol>
-<p><b>Cara membaca menu</b> — Katalog menjawab “barang apa yang terdaftar?”, Stok menjawab “berapa sisanya?”, dan Movements menjawab “mengapa jumlahnya berubah?”. Mendaftarkan barang saja belum menambah stok.</p>
+<p><b>Cara membaca menu</b> — Kolom Stok menunjukkan jumlah barang di semua gudang aktif. Buka Movements untuk melihat riwayat perubahan per gudang. Mendaftarkan barang saja belum menambah stok.</p>
 <p>Jika tugas Anda hanya memeriksa persediaan, lanjut ke <a href="#cek">bagian 7</a>. Bagian pembelian dapat langsung ke <a href="#beli">bagian 3</a>, operator ke <a href="#buat">bagian 4</a>, dan penjualan ke <a href="#jual">bagian 6</a>.</p>
 <h2 id="data">2. Periksa data awal</h2>
 <p>Lewati pembuatan data jika sudah tersedia. Periksa nama dan satuan sebelum menambah barang agar satu produk tidak tercatat dua kali.</p>
@@ -119,7 +119,7 @@ for (const check of checks) check.onchange = () => {
 <li>Klik <b>Create order</b>. Catat nomor PO. Setelah disetujui pihak yang berwenang, ubah status Draft menjadi <b>Approved</b>.</li>
 <li>Saat barang tiba, cocokkan jumlah fisik dengan semua baris PO. Jika baru sebagian datang, hentikan proses dan laporkan selisih. Konfirmasi akan memasukkan semua baris.</li>
 <li>Pilih status <b>Received</b>, periksa gudang yang sudah dipilih otomatis dan jumlah stok masuk, lalu klik <b>Confirm received</b> sekali.</li>
-<li>Cek Stok bahan di gudang tadi. Jika awalnya 7 Pcs, sekarang seharusnya 127 Pcs. Di Movements cari <b>INBOUND</b> sebanyak 120 Pcs.</li></ol>
+<li>Periksa kolom <b>Stok</b> di <b>Bahan &amp; kemasan → Kemasan</b>. Jika awalnya 7 Pcs, sekarang seharusnya 127 Pcs. Di Movements cari <b>INBOUND</b> sebanyak 120 Pcs.</li></ol>
 <p><b>Jika mencatat saldo awal tanpa PO</b>, setelah disetujui admin buka Inventory → Movements → New Movement. Pilih INBOUND, produk dan gudang, isi jumlah, lalu klik Create Movement. Jangan masukkan lagi barang yang sudah diterima melalui PO.</p>
 <h2 id="buat">4. Baca resep dan jalankan produksi</h2>
 <h3>Hitung kebutuhan sebelum mulai</h3>
