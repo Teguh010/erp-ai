@@ -1,5 +1,6 @@
 'use client';
-import { useState } from 'react';
+import { useState, useRef } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
@@ -46,6 +47,43 @@ function Grid({ rows }: { rows: (string | number)[][] }) {
     </table>
   );
 }
+function Breakdown({ item }: { item: Item }) {
+  const total = sum([item]);
+  return (
+    <>
+      {(Object.keys(groups) as Group[]).map((group) => {
+        const costs = item.costs.filter((c) => groupOf(c) === group);
+        if (!costs.length) return null;
+        const rows = detail({ ...item, costs }).slice(0, -2);
+        rows.push(['Subtotal', '', '', '', '', costs.reduce((acc, c) => acc + c.price * c.qty, 0), '']);
+        return (
+          <div key={group} className={css.section}>
+            <h3 className="font-semibold">{groups[group]}</h3>
+            <div className="overflow-auto">
+              <Grid rows={rows} />
+            </div>
+          </div>
+        );
+      })}
+      {!item.costs.length && <p>Belum ada biaya untuk produk ini.</p>}
+      <div className={css.summaryLine}>
+        <span>
+          Hasil{' '}
+          <b>
+            {fmt(item.packs)} {item.unit}
+          </b>
+        </span>
+        <span>
+          Total HPP <b>Rp{fmt(total)}</b>
+        </span>
+        <span>
+          HPP / {item.unit} <b>{item.packs ? 'Rp' + fmt(total / item.packs) : '—'}</b>
+        </span>
+      </div>
+    </>
+  );
+}
+type View = 'recap' | 'all' | number;
 type Result = { versions: Version[]; preview: Snapshot; poRevision: number };
 const methodName = (m?: Method) =>
   m === 'manual' ? 'Manual' : m === 'auto' ? 'Otomatis' : 'Data tersimpan';
@@ -61,11 +99,25 @@ export default function Page() {
     queryFn: () => api.costs<Master>('/master'),
   });
   const [creating, create] = useState<Order>();
-  const [editing, editor] = useState(false);
-  function selectItem(n: number) {
-    pick(n);
-    editor(true);
-    window.scrollTo(0, 0);
+  const [view, setView] = useState<View>('recap');
+  const [search, findProduct] = useState('');
+  const strip = useRef<HTMLDivElement>(null);
+  function scrollTabs(direction: number) {
+    const el = strip.current;
+    if (el) el.scrollBy({ left: direction * el.clientWidth * 0.8, behavior: 'smooth' });
+  }
+  const navigation = useRef<HTMLElement>(null);
+  const index = typeof view === 'number' ? view : 0;
+  function selectItem(next: View) {
+    setView(next);
+    findProduct('');
+    requestAnimationFrame(() => {
+      const nav = navigation.current;
+      if (!nav) return;
+      const tab = nav.querySelector<HTMLElement>('button[aria-current="page"]');
+      tab?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      if (nav.getBoundingClientRect().top < 0) nav.scrollIntoView({ block: 'start' });
+    });
   }
   function begin(o: Order, method?: Method) {
     run(async () =>
@@ -78,8 +130,7 @@ export default function Page() {
     [filter, select] = useState('');
   const [id, open] = useState(''),
     [result, load] = useState<Result>(),
-    [version, choose] = useState(0),
-    [index, pick] = useState(0);
+    [version, choose] = useState(0);
   const [draft, set] = useState<Snapshot>(),
     [dirty, mark] = useState(false),
     [busy, wait] = useState(false);
@@ -102,13 +153,13 @@ export default function Page() {
   }
   function show(key: string, r: Result, n = 0) {
     create(undefined);
-    editor(false);
+    setView('recap');
+    findProduct('');
     open(key);
     load(r);
     choose(n);
     set(r.versions[n]?.snapshot ?? r.preview);
     mark(false);
-    pick(0);
   }
   function leave() {
     return !dirty || confirm('Tinggalkan perubahan yang belum disimpan?');
@@ -290,6 +341,7 @@ export default function Page() {
         versions: [next, ...result!.versions.filter((r) => r.version !== next.version)],
       });
       if (advance && index + 1 < s.items.length) selectItem(index + 1);
+      else if (action === 'save') selectItem(view);
       else window.scrollTo(0, 0);
       await refetch();
     });
@@ -298,6 +350,9 @@ export default function Page() {
   const summary = rows.at(-1)!;
   const remaining = s.items.filter((i) => pending(i)).length;
   const sections = Object.keys(groups) as Group[];
+  const matches = s.items
+    .map((line, n) => ({ line, n }))
+    .filter(({ line }) => line.name.toLowerCase().includes(search.trim().toLowerCase()));
   const manual = s.method === 'manual';
 
   return (
@@ -306,13 +361,10 @@ export default function Page() {
         <button
           disabled={busy}
           onClick={() => {
-            if (editing) {
-              editor(false);
-              window.scrollTo(0, 0);
-            } else if (leave()) set(undefined);
+            if (leave()) set(undefined);
           }}
         >
-          {editing ? '← Semua produk' : '← Daftar PO'}
+          ← Daftar PO
         </button>
         <h1>HPP · {s.number}</h1>
         {v ? (
@@ -413,10 +465,11 @@ export default function Page() {
                         }
                         preview.items.push(...s.items.filter((i) => i.internal));
                       }
-                      editor(false);
+                      setView('recap');
+                      findProduct('');
                       set(preview);
                       load({ ...result, poRevision: preview.poRevision });
-                      pick(0);
+
                       mark(true);
                     });
                 }}
@@ -441,24 +494,81 @@ export default function Page() {
               : 'Ambil ulang data sebelum menyimpan. Simpan salinan Excel terlebih dahulu jika perlu.'}
         </div>
       )}
-      {!editing ? (
-        <>
-          <div className={css.stats}>
-            {['Invoice', 'Total HPP', 'Margin', 'Margin (%)'].map((label, n) => {
-              const val = summary[[4, 3, 5, 6][n]];
+      <div className={css.stats}>
+        {['Invoice', 'Total HPP', 'Margin', 'Margin (%)'].map((label, n) => {
+          const val = summary[[4, 3, 5, 6][n]];
+          return (
+            <div key={label}>
+              <span>
+                {label}
+                {remaining && n > 0 ? ' sementara' : ''}
+              </span>
+              <strong>
+                {typeof val === 'number' ? (n === 3 ? fmt(val) + '%' : 'Rp' + fmt(val)) : '—'}
+              </strong>
+            </div>
+          );
+        })}
+      </div>
+      <nav ref={navigation} className={css.sheets} aria-label="Lembar HPP">
+        <div className={css.bar}>
+          <button
+            aria-current={view === 'recap' ? 'page' : undefined}
+            onClick={() => selectItem('recap')}
+          >
+            Rekap
+          </button>
+          <button aria-current={view === 'all' ? 'page' : undefined} onClick={() => selectItem('all')}>
+            Tampilkan semua produk
+          </button>
+          <input
+            type="search"
+            placeholder="Cari produk dalam PO…"
+            aria-label="Cari produk dalam PO"
+            value={search}
+            onChange={(e) => findProduct(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && matches.length) selectItem(matches[0].n);
+              if (e.key === 'Escape') findProduct('');
+            }}
+          />
+          <span className="text-xs text-slate-600">
+            {s.items.length - remaining}/{s.items.length} lengkap
+          </span>
+        </div>
+        <div className="flex items-center gap-1">
+          <button aria-label="Geser tab ke kiri" onClick={() => scrollTabs(-1)}>
+            <ChevronLeft size={16} />
+          </button>
+          <div className={css.tabs} ref={strip}>
+            {matches.map(({ line, n }) => {
+              const issue = pending(line);
               return (
-                <div key={label}>
-                  <span>
-                    {label}
-                    {remaining && n > 0 ? ' sementara' : ''}
-                  </span>
-                  <strong>
-                    {typeof val === 'number' ? (n === 3 ? fmt(val) + '%' : 'Rp' + fmt(val)) : '—'}
-                  </strong>
-                </div>
+                <button
+                  key={n}
+                  title={issue || 'Lengkap'}
+                  aria-current={view === n ? 'page' : undefined}
+                  onClick={() => selectItem(n)}
+                >
+                  <span className={issue ? css.amber : css.green} aria-hidden="true" />
+                  {n + 1}. {line.name}
+                  {line.internal ? ' · Internal' : ''}
+                  <span className="sr-only"> · {issue || 'Lengkap'}</span>
+                </button>
               );
             })}
+            {!matches.length && <p>Tidak ada produk yang cocok.</p>}
           </div>
+          <button aria-label="Geser tab ke kanan" onClick={() => scrollTabs(1)}>
+            <ChevronRight size={16} />
+          </button>
+        </div>
+        <div className="flex items-center gap-2 text-xs text-slate-600">
+          <span className={css.green} /> Lengkap <span className={css.amber} /> Perlu dilengkapi
+        </div>
+      </nav>
+      {view === 'recap' ? (
+        <>
           <section className={css.card}>
             <div className={css.bar}>
               <h2>
@@ -505,7 +615,7 @@ export default function Page() {
                   </tr>
                 </thead>
                 <tbody>
-                  {s.items.map((line, n) => {
+                  {matches.map(({ line, n }) => {
                     const subtotal = sum([line]),
                       issue = pending(line);
                     return (
@@ -544,8 +654,36 @@ export default function Page() {
             <p>Admin, devaluasi dan EMKL sudah termasuk dalam HPP. Produk internal tidak masuk rekap.</p>
           </section>
         </>
+      ) : view === 'all' ? (
+        <>
+          {matches.map(({ line, n }) => (
+            <section key={n} className={css.card}>
+              <div className={css.bar}>
+                <h2>
+                  {n + 1}. {line.name}
+                  {line.internal ? ' · Internal' : ''}
+                </h2>
+                <span className={pending(line) ? css.warning : css.good}>
+                  {pending(line) || 'Lengkap'}
+                </span>
+                {!locked && (
+                  <button onClick={() => selectItem(n)}>
+                    {line.costs.length ? 'Edit biaya' : 'Input biaya'}
+                  </button>
+                )}
+                <button
+                  className="ml-auto"
+                  onClick={() => navigation.current?.scrollIntoView({ block: 'start' })}
+                >
+                  ↑ Kembali ke tab
+                </button>
+              </div>
+              <Breakdown item={line} />
+            </section>
+          ))}
+        </>
       ) : (
-        <section className={css.card}>
+        <section className={css.card} key={index}>
           <div className={css.bar}>
             <h2>
               {index + 1}. {item.name}
@@ -556,8 +694,9 @@ export default function Page() {
                 onClick={() => {
                   if (confirm('Hapus produk internal ini?')) {
                     change(s.items.filter((_, n) => n !== index));
-                    pick(0);
-                    editor(false);
+
+                    setView('recap');
+                    findProduct('');
                   }
                 }}
               >
@@ -566,7 +705,7 @@ export default function Page() {
             )}
           </div>
           {locked ? (
-            <Grid rows={detail(item)} />
+            <Breakdown item={item} />
           ) : (
             <>
               <div className={css.bar}>
@@ -793,7 +932,10 @@ export default function Page() {
                 );
               })}
               <div className={css.bar}>
-                <b>Total Rp{fmt(total)}</b>
+                <b>
+                  Total Rp{fmt(total)} · HPP / {item.unit}{' '}
+                  {item.packs ? 'Rp' + fmt(total / item.packs) : '—'}
+                </b>
                 <button disabled={stale} onClick={() => save('save')}>
                   Simpan draft
                 </button>
