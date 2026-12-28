@@ -12,7 +12,7 @@
     "build": "nest build",
     "seed:reports": "tsx prisma/seed-reports.ts",
     "seed:po": "tsx prisma/seed-po.ts",
-    "seed:hpp": "tsx prisma/seed-hpp.ts",
+    "seed:costs": "tsx prisma/seed-costs.ts",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start",
     "start:dev": "nest start --watch",

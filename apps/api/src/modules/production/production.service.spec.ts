@@ -37,6 +37,7 @@ describe('ProductionService', () => {
           provide: InventoryService,
           useValue: {
             createStockMovement: jest.fn(),
+            invalidatePrices: jest.fn(),
           },
         },
       ],
@@ -50,30 +51,6 @@ describe('ProductionService', () => {
     jest.clearAllMocks();
   });
 
-  it('weights daily HPP by quantity without mixing demo and actual orders', async () => {
-    const order = (id: string, quantity: number, hppTotal: number, notes: string | null) => ({
-      ...createTestProductionOrder(),
-      id, quantity, hppTotal, notes, hppUnit: hppTotal / quantity,
-      status: ProductionStatus.COMPLETED,
-      completedDate: new Date('2026-12-21T06:00:00Z'),
-      bom: { ...createTestBOM(), product: createTestProduct({ salePrice: 90000 }) },
-    });
-    prisma.productionOrder.findMany.mockResolvedValue([
-      order('a', 30, 2250000, '[DEMO HPP] A'),
-      order('b', 70, 5950000, '[DEMO HPP] B'),
-      order('c', 2, 200000, null),
-    ]);
-    const rows = await service.getDailyHppReport({});
-    expect(rows).toHaveLength(2);
-    expect(rows.find(r => r.demo)).toMatchObject({
-      totalQty: 100, hppHarian: 82000, selisih: 8000, relevan: true,
-    });
-    expect(rows.find(r => !r.demo)).toMatchObject({
-      totalQty: 2, hppHarian: 100000, selisih: -10000, relevan: false,
-    });
-  });
-
-  // ==================== BOM TESTS ====================
   describe('Bill of Materials Operations', () => {
     describe('createBOM', () => {
       it('should create a BOM successfully', async () => {
@@ -765,6 +742,9 @@ describe('ProductionService', () => {
           'user-1',
         );
 
+        expect(prisma.priceChange.create).toHaveBeenCalledWith({
+          data: expect.objectContaining({price:100/12,actorId:'user-1',purchaseId:'purchase-1'}),
+        });
         expect(inventoryService.createStockMovement).toHaveBeenCalledWith(
           expect.objectContaining({
             productId: 'prod-1',

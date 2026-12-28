@@ -140,6 +140,7 @@ export default function PurchaseOrdersPage() {
       const updated = res?.data;
       queryClient.invalidateQueries({ queryKey: ['purchaseOrders'] });
       queryClient.invalidateQueries({ queryKey: ['stock'] });
+      queryClient.invalidateQueries({ queryKey: ['products'] });
       queryClient.invalidateQueries({ queryKey: ['movements'] });
       setReceiveModal(null);
       setSelectedOrder((prev: any) =>

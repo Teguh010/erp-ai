@@ -1,0 +1,124 @@
+.page {
+  color: #1e293b;
+  font-size: 14px;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.page h1 {
+  font-size: 24px;
+  font-weight: 700;
+}
+.page h2 {
+  font-size: 17px;
+  font-weight: 600;
+}
+.page p {
+  color: #475569;
+  line-height: 1.65;
+}
+.card {
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 18px;
+  overflow: auto;
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.page :is(input, select, button) {
+  padding: 8px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: white;
+  max-width: 100%;
+}
+.page button {
+  color: #1d4ed8;
+  font-weight: 500;
+  cursor: pointer;
+}
+.page button:hover {
+  background: #eff6ff;
+}
+.page button.primary {
+  background: #155dfc;
+  color: white;
+  border-color: transparent;
+}
+.page button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+.page table,
+.print table {
+  width: 100%;
+  font-size: 13px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.page :is(th, td),
+.print :is(th, td) {
+  text-align: left;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 10px;
+}
+.page th,
+.page tfoot,
+.totals tr:last-child {
+  background: #f1f5f9;
+  font-weight: 600;
+}
+.totals :is(th, td):not(:first-child) {
+  text-align: right;
+}
+.page label {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+.warning {
+  background: #fff7da;
+  color: #92400e;
+  padding: 10px;
+  border-radius: 8px;
+}
+.print {
+  display: none;
+}
+@media print {
+  :global(body):has(> .print) > :not(.print) {
+    display: none !important;
+  }
+  .print {
+    display: block;
+    color: black;
+  }
+  .print table {
+    white-space: normal;
+    font-size: 10pt;
+  }
+  .print :is(th, td) {
+    padding: 5px;
+    border: 1px solid #aaa;
+  }
+  .print h2 {
+    font-size: 16pt;
+    font-weight: bold;
+    margin-bottom: 10px;
+  }
+  .print section + section {
+    break-before: page;
+  }
+  .print tr {
+    break-inside: avoid;
+  }
+}

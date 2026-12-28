@@ -53,6 +53,8 @@ export class CartonDto {
 }
 
 class ProductPackagingDto {
+  @IsOptional() @IsString() @MaxLength(500) priceNote?: string;
+
   @IsOptional()
   @IsIn(['frying', 'processing'])
   productionProcess?: string;
@@ -78,6 +80,7 @@ export class CreateProductDto extends ProductPackagingDto {
 
   @Type(() => Number)
   @IsNumber()
+  @Min(0)
   purchasePrice: number;
 
   @Type(() => Number)
@@ -100,6 +103,7 @@ export class UpdateProductDto extends ProductPackagingDto {
 
   @Type(() => Number)
   @IsOptional()
+  @IsNumber() @Min(0)
   purchasePrice?: number;
 
   @Type(() => Number)

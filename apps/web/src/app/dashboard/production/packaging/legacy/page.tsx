@@ -132,7 +132,7 @@ export default function PackagingReportPage() {
           <h1 className="text-2xl font-bold text-gray-900">Laporan Packaging</h1>
           <p className="text-gray-500">
             Hasil per tenaga dihitung otomatis: hasil packaging ÷ (tenaga perempuan +
-            tenaga laki-laki). Bukan HPP rupiah — lihat menu HPP harian untuk harga pokok.
+            tenaga laki-laki). Bukan HPP rupiah — lihat menu HPP per PO untuk harga pokok.
           </p>
         </div>
         <Button onClick={() => openModal()}>

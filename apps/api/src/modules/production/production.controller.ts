@@ -144,17 +144,6 @@ export class ProductionController {
     return this.productionService.getProductHpp(productId);
   }
 
-  @Get('hpp/daily')
-  @ApiOperation({ summary: 'Daily HPP actual vs sale price' })
-  @Roles('ADMIN', 'PRODUCTION_MANAGER', 'ANALYST')
-  getDailyHppReport(
-    @Query('from') from?: string,
-    @Query('to') to?: string,
-    @Query('productId') productId?: string,
-  ) {
-    return this.productionService.getDailyHppReport({ from, to, productId });
-  }
-
   // ==================== SUPPLIER ====================
   @Post('suppliers')
   @ApiOperation({ summary: 'Create a supplier' })

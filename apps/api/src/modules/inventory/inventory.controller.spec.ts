@@ -158,7 +158,7 @@ describe('InventoryController', () => {
 
       inventoryService.createProduct.mockResolvedValue(product as any);
 
-      const result = await controller.createProduct(dto);
+      const result = await controller.createProduct(dto, {user:{sub:'admin'}} as any);
 
       expect(result.name).toBe(dto.name);
     });
@@ -200,7 +200,7 @@ describe('InventoryController', () => {
 
       inventoryService.updateProduct.mockResolvedValue(product as any);
 
-      const result = await controller.updateProduct('product-1', dto);
+      const result = await controller.updateProduct('product-1', dto, {user:{sub:'admin'}} as any);
 
       expect(result.name).toBe(dto.name);
     });

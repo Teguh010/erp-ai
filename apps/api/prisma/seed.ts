@@ -1,6 +1,6 @@
 import { seedWorkReports } from './demo-work-reports';
 import { seedCustomerPO } from './demo-po';
-import { seedDailyHpp } from './demo-daily-hpp';
+import { seedCosts } from './demo-costs';
 import { seedDemoPackaging } from './demo-packaging';
 import { seedDemoProducts } from './demo-products';
 import { PrismaClient } from '@prisma/client';
@@ -91,7 +91,7 @@ async function main() {
 
   await prisma.$transaction(async tx => {
     await seedDemoProducts(tx);
-    await seedDailyHpp(tx);
+    await seedCosts(tx);
   }, { timeout: 30000 });
 
   if (Number(process.env.LABOR_DAILY_RATE) > 0) {

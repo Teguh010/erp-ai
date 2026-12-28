@@ -31,7 +31,7 @@ import {
   FINISHED_GOODS_CATEGORY,
   laborUnitCostForDate,
 } from './hpp.calculator';
-import { ProductionStatus as PrismaProductionStatus } from '@prisma/client';
+
 
 @Injectable()
 export class ProductionService {
@@ -313,99 +313,6 @@ export class ProductionService {
     });
   }
 
-  async getDailyHppReport(params: {
-    from?: string;
-    to?: string;
-    productId?: string;
-  }) {
-    const where: Prisma.ProductionOrderWhereInput = {
-      status: PrismaProductionStatus.COMPLETED,
-      completedDate: { not: null },
-    };
-
-    if (params.productId) {
-      where.bom = { productId: params.productId };
-    }
-
-    if (params.from || params.to) {
-      where.completedDate = {};
-      if (params.from) {
-        (where.completedDate as Prisma.DateTimeFilter).gte = new Date(params.from);
-      }
-      if (params.to) {
-        const end = new Date(params.to);
-        end.setHours(23, 59, 59, 999);
-        (where.completedDate as Prisma.DateTimeFilter).lte = end;
-      }
-    }
-
-    const orders = await this.prisma.productionOrder.findMany({
-      where,
-      include: {
-        bom: {
-          include: {
-            product: { include: { category: true } },
-          },
-        },
-      },
-      orderBy: { completedDate: 'desc' },
-    });
-
-    type RowKey = string;
-    const grouped = new Map<
-      RowKey,
-      {
-        date: string;
-        productId: string;
-        productName: string;
-        demo: boolean;
-        totalQty: number;
-        totalHpp: number;
-        salePrice: number | null;
-        orders: { id: string; quantity: number; hppUnit: number }[];
-      }
-    >();
-
-    for (const o of orders) {
-      if (!o.completedDate) continue;
-      const product = o.bom.product;
-      const day = o.completedDate.toISOString().slice(0, 10);
-      const demo = o.notes?.startsWith('[DEMO HPP]') ?? false;
-      const key = `${day}:${product.id}:${demo}`;
-      const cur = grouped.get(key) ?? {
-        date: day,
-        demo,
-        productId: product.id,
-        productName: product.name,
-        totalQty: 0,
-        totalHpp: 0,
-        salePrice: product.salePrice,
-        orders: [],
-      };
-      cur.totalQty += o.quantity;
-      cur.totalHpp += o.hppTotal;
-      cur.orders.push({ id: o.id, quantity: o.quantity, hppUnit: o.hppUnit });
-      grouped.set(key, cur);
-    }
-
-    return Array.from(grouped.values())
-      .map((row) => {
-        const hppHarian = row.totalQty > 0 ? row.totalHpp / row.totalQty : 0;
-        const salePrice = row.salePrice;
-        const selisih =
-          salePrice != null && salePrice > 0 ? salePrice - hppHarian : null;
-        return {
-          ...row,
-          hppHarian,
-          salePrice,
-          selisih,
-          relevan: selisih != null ? selisih >= 0 : null,
-          salePriceMissing: salePrice == null || salePrice <= 0,
-        };
-      })
-      .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
-  }
-
   // ==================== SUPPLIER ====================
   async createSupplier(dto: CreateSupplierDto) {
     return this.prisma.supplier.create({ data: dto });
@@ -515,14 +422,28 @@ export class ProductionService {
     }
     if (dto.status === POStatus.RECEIVED) {
       if (!warehouseId || !userId) throw new BadRequestException('Gudang dan pengguna wajib diisi');
-      return this.prisma.$transaction(async (tx) => {
+      const result = await this.prisma.$transaction(async (tx) => {
         // Claim this status transition before posting inventory, even on concurrent receipts.
         const received = await tx.purchaseOrder.update({
           where: { id, status: po.status },
           data: { status: dto.status },
           include: { supplier: true, items: { include: { product: { include: { unit: true } } } } },
         });
+        const previous = new Map<string, number>();
         for (const item of po.items) {
+          const price = item.unitPrice / item.unitsPerCarton;
+          const before = previous.get(item.productId) ?? item.product.purchasePrice;
+          await tx.product.update({
+            where: { id: item.productId, purchasePrice: before },
+            data: { purchasePrice: price },
+          });
+          await tx.priceChange.create({
+            data: {
+              productId: item.productId, price, previous: before, source: 'Pembelian',
+              actorId: userId, purchaseId: id, supplier: po.supplier.name, note: po.title,
+            },
+          });
+          previous.set(item.productId,price);
           await this.inventoryService.createStockMovement(
             {
               productId: item.productId,
@@ -538,6 +459,8 @@ export class ProductionService {
 
         return received;
       });
+      await this.inventoryService.invalidatePrices(po.items.map((i) => i.productId));
+      return result;
     }
 
     return this.prisma.purchaseOrder.update({

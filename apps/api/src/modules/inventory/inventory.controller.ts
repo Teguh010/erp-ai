@@ -108,8 +108,8 @@ export class InventoryController {
   @Post('products')
   @ApiOperation({ summary: 'Create a new product' })
   @Roles('ADMIN', 'WAREHOUSE_MANAGER')
-  createProduct(@Body() dto: CreateProductDto) {
-    return this.inventoryService.createProduct(dto);
+  createProduct(@Body() dto: CreateProductDto, @Request() req: AuthenticatedRequest) {
+    return this.inventoryService.createProduct(dto, req.user.sub);
   }
 
   @Get('products')
@@ -127,8 +127,8 @@ export class InventoryController {
   @Put('products/:id')
   @ApiOperation({ summary: 'Update product' })
   @Roles('ADMIN', 'WAREHOUSE_MANAGER')
-  updateProduct(@Param('id') id: string, @Body() dto: UpdateProductDto) {
-    return this.inventoryService.updateProduct(id, dto);
+  updateProduct(@Param('id') id: string, @Body() dto: UpdateProductDto, @Request() req: AuthenticatedRequest) {
+    return this.inventoryService.updateProduct(id, dto, req.user.sub);
   }
 
   @Delete('products/:id')

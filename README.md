@@ -77,7 +77,18 @@ npx prisma db push
 npx prisma db seed
 ```
 
-Untuk database latihan yang sudah memiliki ketiga BOM contoh, jalankan `npm run seed:hpp` dari `apps/api` untuk menambah contoh tujuh hari terakhir. Perintah ini membuat order selesai bertanda DEMO tanpa mutasi stok. Order dengan tanggal, BOM dan batch demo yang sama dilewati. Buka **Production → HPP harian** dan gunakan centang **Tampilkan DEMO**. Biaya simulasi bisa berbeda dari HPP standar resep saat ini.
+### HPP per PO (Super Admin)
+
+Setelah skema dan Prisma Client diperbarui, pilih salah satu perintah dari `apps/api` bila diperlukan.
+
+- `npm run seed:costs -- --rates-only` menambahkan tarif contoh yang belum ada. Periksa harga dan satuan di **Production → Master Biaya HPP** sebelum digunakan. Tarif juga bisa diisi manual tanpa seed.
+- `npm run seed:costs` menambahkan tarif contoh dan draft latihan **DEMO-54**. Nomor yang sudah ada dilewati. Data pengiriman, tanggal, berat dan dimensi PO ini hanya ilustrasi. Jangan gunakan untuk dokumen pengiriman nyata.
+
+Buka **Production → HPP per PO**. Periksa penggunaan bahan dan tenaga per sesi, khususnya jika orang yang sama bekerja beberapa sesi sehari. Tarif per pack dan karton menggunakan hasil packing. Harga dipilih dari catatan terakhir sampai akhir hari pemakaian (WIB). Periksa estimasi bila riwayat belum tersedia. Penerimaan pembelian mencatat harga per satuan stok sejak fitur ini aktif. Riwayat lama tidak direkonstruksi.
+
+HPP memakai total biaya dibagi hasil. Invoice menggunakan jumlah kirim × isi karton × harga per pack. Margin = invoice − HPP total. Admin, devaluasi dan EMKL ditampilkan terpisah dalam rekap tetapi dihitung sekali. Gunakan nama tersebut untuk komponen rekap. EMKL wajib untuk setiap produk penjualan. Catat Kentang Matang sebagai produk internal dan masukkan biayanya manual ke Kentang Pedas. Mengubah jumlah hasil di HPP tidak mengubah laporan packing maupun jumlah pada baris biaya.
+
+**Ambil ulang data** mengganti isian draft di layar. Ekspor dulu jika ada koreksi manual. Simpan draft atau finalisasi setelah diperiksa. Revisi mempertahankan arsip versi final sebelumnya.
 
 ### PO Customer (Super Admin)
 

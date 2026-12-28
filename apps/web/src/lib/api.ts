@@ -5,6 +5,12 @@ import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'ax
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api';
 
 class ApiClient {
+  async costs<T>(path = '', data?: unknown): Promise<T> {
+    const url = '/production/costs' + path;
+    const response = data === undefined ? await this.client.get(url) : await this.client.post(url, data);
+    return response.data.data;
+  }
+
   private client: AxiosInstance;
 
   constructor() {
@@ -409,11 +415,6 @@ class ApiClient {
 
   async getProductHpp(productId: string) {
     const response = await this.client.get(`/production/products/${productId}/hpp`);
-    return response.data;
-  }
-
-  async getDailyHpp(params?: { from?: string; to?: string; productId?: string }) {
-    const response = await this.client.get('/production/hpp/daily', { params });
     return response.data;
   }
 

@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
+import History from '@/app/dashboard/production/costs/History';
 import ProductTable from './ProductTable';
 import CartonEditor from './CartonEditor';
 import { withPackaging, type Carton } from '@/lib/cartons';
@@ -68,6 +69,7 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<(typeof materialTabs)[number]>(materialTabs[0]);
   const [search, setSearch] = useState('');
+  const [priceNote,setPriceNote] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [processType, setProcessType] = useState('');
   const [cartons, setCartons] = useState<Carton[]>([]);
@@ -187,6 +189,7 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
         price: '',
       });
     }
+    setPriceNote('');
     setIsModalOpen(true);
   };
 
@@ -206,7 +209,7 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
           purchasePrice: editingProduct ? undefined : 0,
           salePrice: price === '' ? undefined : Number(price),
         }
-      : { ...fields, purchasePrice: Number(price) };
+      : { ...fields, priceNote, purchasePrice: Number(price) };
 
     if (editingProduct) {
       updateMutation.mutate({ id: editingProduct.id, data });
@@ -311,6 +314,7 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
                     <StockCells quantity={stock.isSuccess ? stock.data.get(product.id) ?? 0 : undefined} />
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-2">
+                        <History kind="product" id={product.id} name={product.name} />
                         <Button variant="ghost" size="sm" onClick={() => openModal(product)}>
                           <Edit className="w-4 h-4" />
                         </Button>
@@ -364,13 +368,14 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
               required
             />
             <Input
-              label="Harga"
+              label="Harga" step="any"
               type="number"
               value={formData.price}
               onChange={(e) => setFormData({ ...formData, price: e.target.value })}
               required={!isProduct}
             />
           </div>
+          {!isProduct && <Input label="Catatan perubahan harga (opsional)" value={priceNote} maxLength={500} onChange={e=>setPriceNote(e.target.value)} />}
           {isProduct && (
             <Select label="Jenis proses produksi" value={processType}
               onChange={(e) => setProcessType(e.target.value)}

@@ -458,3 +458,41 @@ model CustomerPOArchive {
 
   @@id([poId, revision])
 }
+
+model PriceChange {
+  id Int @id @default(autoincrement())
+  productId String?
+  rateId String?
+  changedAt DateTime @default(now())
+  previous Float?
+  price Float
+  source String
+  actorId String?
+  supplier String?
+  purchaseId String?
+  note String? @db.Text
+  @@index([productId, changedAt])
+  @@index([rateId, changedAt])
+}
+
+model CostRate {
+  id String @id @default(uuid())
+  name String @unique
+  unit String
+  basis String
+  price Float
+  active Boolean @default(true)
+  revision Int @default(1)
+}
+
+model PoCost {
+  id String @id @default(uuid())
+  poId String
+  version Int
+  revision Int @default(1)
+  finalized Boolean @default(false)
+  updatedAt DateTime @updatedAt
+  actorId String
+  snapshot Json
+  @@unique([poId,version])
+}

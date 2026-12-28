@@ -138,8 +138,13 @@ for (const check of checks) check.onchange = () => {
 <li>Saat selesai, cocokkan hasil fisik dengan jumlah pesanan. Jika berbeda, laporkan sebelum melanjutkan.</li>
 <li>Klik <b>Complete Production</b>. Status menjadi <b>Completed</b>. Periksa transaksi <b>PRODUCTION_FINISH</b> sebanyak 2 karton di <b>Inventory → Movements</b>.</li></ol>
 <h2 id="biaya">5. Cek biaya dan catat pengemasan</h2>
-<p><b>HPP</b> berarti harga pokok produksi. Buka detail pesanan selesai di Production → Orders untuk melihat biaya per satuan dan total pesanan. Di <b>Production → HPP harian</b>, pilih rentang tanggal yang mencakup tanggal selesai. Bandingkan HPP harian dengan harga jual di katalog.</p>
-<p>Contoh jika HPP Rp8.000 dan harga jual Rp10.000, selisihnya Rp2.000 per satuan sebelum biaya lain. Jika muncul <b>Di bawah HPP</b>, laporkan ke penanggung jawab harga. Jika harga kosong, periksa katalog produk jadi.</p>
+<p><b>HPP</b> berarti harga pokok produksi. Untuk menghitung biaya satu PO sebagai Super Admin, ikuti langkah berikut.</p>
+<ol><li>Buka <b>Production → Master Biaya HPP</b>. Periksa tarif per pack, per karton dan per pekerja. Tambahkan EMKL jika belum ada.</li>
+<li>Buka <b>HPP per PO</b>, cari nomor PO lalu klik <b>Buat HPP</b> atau <b>Detail</b>. Coba DEMO-54 jika data latihan tersedia.</li>
+<li>Pilih produk. Cocokkan bahan, kemasan dan tenaga dengan laporan. Periksa baris kuning. Gunakan <b>Riwayat</b> di Bahan dan Kemasan untuk mengecek perubahan harga. Sesuaikan jumlah jika pekerja yang sama tercatat beberapa sesi sehari.</li>
+<li>Untuk Kentang Matang, klik <b>+ Produk internal</b>. Hitung biaya per kg, lalu masukkan sendiri jumlah kg dan harga ke Kentang Pedas. Produk internal tidak ditambahkan lagi ke rekap.</li>
+<li>Klik <b>Simpan draft</b>. Periksa invoice berdasarkan jumlah kirim dan HPP berdasarkan hasil packing. EMKL sudah termasuk di total. Klik <b>Finalisasi</b> untuk mengunci, lalu <b>Cetak / PDF</b> atau <b>Unduh Excel</b>.</li>
+<li>Gunakan <b>Buat revisi</b> untuk mengoreksi laporan final. Unduh Excel sebelum mengambil ulang data karena input manual akan diganti.</li></ol>
 <h3>Catat produksi dan packing per PO</h3>
 <p>Untuk latihan, pilih <b>DEMO-59</b> jika tersedia. Di Laporan Packing, pilih Keripik Pisang. Empat catatan menghasilkan 116 karton dari pesanan 170 karton. Selisihnya −54 karton.</p>
 <ol>

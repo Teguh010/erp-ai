@@ -126,14 +126,28 @@ export class InventoryService {
   }
 
   // ==================== PRODUCT ====================
-  async createProduct(dto: CreateProductDto) {
-    dto.cartons?.forEach((carton) => applyCartonWeight(carton));
-    const product = await this.prisma.product.create({
-      data: dto,
-      include: { category: true, unit: true },
+  async createProduct(dto: CreateProductDto, actorId?: string) {
+    const { priceNote, ...data } = dto;
+    data.cartons?.forEach((carton) => applyCartonWeight(carton));
+    const product = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.product.create({ data, include: { category: true, unit: true } });
+      await tx.priceChange.create({
+        data: {
+          productId: created.id,
+          price: created.purchasePrice,
+          source: 'Awal',
+          actorId,
+          note: priceNote,
+        },
+      });
+      return created;
     });
     await this.cache.delByPrefix(CachePrefix.PRODUCTS_LIST);
     return product;
+  }
+
+  async invalidatePrices(ids: string[]) {
+    await Promise.all([...new Set(ids)].map((id) => this.cache.invalidateProduct(id)));
   }
 
   async getAllProducts(query: StockQueryDto) {
@@ -305,13 +319,29 @@ export class InventoryService {
     return product;
   }
 
-  async updateProduct(id: string, dto: UpdateProductDto) {
-    dto.cartons?.forEach((carton) => applyCartonWeight(carton));
-    await this.getProductById(id);
-    const product = await this.prisma.product.update({
-      where: { id },
-      data: dto,
-      include: { category: true, unit: true },
+  async updateProduct(id: string, dto: UpdateProductDto, actorId?: string) {
+    const { priceNote, ...data } = dto;
+    data.cartons?.forEach((carton) => applyCartonWeight(carton));
+    const product = await this.prisma.$transaction(async (tx) => {
+      const old = await tx.product.findUnique({ where: { id } });
+      if (!old) throw new ProductNotFoundException(id);
+      const saved = await tx.product.update({
+        where: { id, purchasePrice: old.purchasePrice },
+        data,
+        include: { category: true, unit: true },
+      });
+      if (saved.purchasePrice !== old.purchasePrice)
+        await tx.priceChange.create({
+          data: {
+            productId: id,
+            previous: old.purchasePrice,
+            price: saved.purchasePrice,
+            source: 'Manual',
+            actorId,
+            note: priceNote,
+          },
+        });
+      return saved;
     });
     await this.cache.invalidateProduct(id);
     return product;
