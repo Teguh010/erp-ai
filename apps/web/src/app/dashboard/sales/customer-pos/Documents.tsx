@@ -185,7 +185,11 @@ function ShipmentTable({ rows, doc }: { rows: Line[]; doc: Doc }) {
   );
 }
 
-export function Documents({ order, doc }: { order: Order; doc: Doc }) {
+export function Documents({ order, doc, showSalesCode }: {
+  order: Order;
+  doc: Doc;
+  showSalesCode: boolean;
+}) {
   const { issuer, lines, shipment, customerName, notes } = order.payload;
   const rows = lines.filter((l) => l.shipped > 0);
   const real = doc === 'Invoice Real';
@@ -233,7 +237,7 @@ export function Documents({ order, doc }: { order: Order; doc: Doc }) {
                   : 'INVOICE'}
           </h2>
           {real ? (
-            <ProformaTable invoice={invoice} />
+            <ProformaTable invoice={invoice} showSalesCode={showSalesCode} />
           ) : (
             <>
               {expired ? (

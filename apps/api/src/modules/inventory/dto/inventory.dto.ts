@@ -43,7 +43,9 @@ export class CartonDto {
   [key: string]: string | number | undefined;
   @IsOptional() @IsNumber() @Min(0) @Max(1000000) packagingKg?: number;
   @IsOptional() @IsNumber() @Min(0.001) @Max(1000000) grossKg?: number;
-  @IsString() @MaxLength(60) code: string;
+  @IsString()
+  @MaxLength(60)
+  code = '';
   @IsNumber() @Min(0.001) @Max(1000000) grams: number;
   @IsInt() @Min(1) @Max(1000000) packs: number;
   @IsInt() @Min(0) @Max(999999999999) price: number;

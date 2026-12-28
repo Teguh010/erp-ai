@@ -9,6 +9,7 @@ import { formatCurrency, formatDate, getApiErrorMessage } from '@/lib/utils';
 import { docs, totals, type Doc, type Order } from '@/lib/customer-po';
 import ProductionProgress from './ProductionProgress';
 import { Editor } from './Editor';
+import { SalesCodeOption } from '../invoices/ProformaTable';
 import { Documents } from './Documents';
 import css from './po.module.css';
 
@@ -41,6 +42,7 @@ function Workspace() {
   const [order, setOrder] = useState<Order | null>(null);
   const [draft, edit] = useState<Order | null>(null);
   const [archived, showArchive] = useState<Order | null>(null);
+  const [salesCodeChoice, setSalesCodeChoice] = useState<boolean>();
   const [tab, select] = useState<Doc>('Invoice Real');
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -60,6 +62,7 @@ function Workspace() {
     }
   }
   function opened(o: Order | null) {
+    if (o?.id !== order?.id) setSalesCodeChoice(undefined);
     setOrder(o);
     edit(null);
     showArchive(null);
@@ -237,7 +240,8 @@ function Workspace() {
   const { lines, issuer, customerName } = shown.payload;
   const t = totals(lines);
   const missing = lines.filter((l) => l.shipped && (!l.expiry || !l.carton.grossKg));
-  const content = <Documents order={shown} doc={tab} />;
+  const showSalesCode = salesCodeChoice ?? lines.some((l) => l.shipped > 0 && !!l.carton.code?.trim());
+  const content = <Documents order={shown} doc={tab} showSalesCode={showSalesCode} />;
   return (
     <div className={css.workspace}>
       <div className={css.bar}>
@@ -356,6 +360,9 @@ function Workspace() {
             </button>
           ))}
         </nav>
+        {tab === 'Invoice Real' && (
+          <SalesCodeOption checked={showSalesCode} onChange={setSalesCodeChoice} />
+        )}
         <Button disabled={busy} onClick={() => window.print()}>
           Cetak / Simpan PDF
         </Button>

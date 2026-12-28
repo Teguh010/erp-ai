@@ -1,6 +1,6 @@
 import { readLogo } from '@/lib/read-logo';
 import type { Issuer, Shipment, Carton } from '@/lib/cartons';
-import { ProformaTable } from './ProformaTable';
+import { ProformaTable, SalesCodeOption } from './ProformaTable';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Button, Input, Select } from '@/components/ui';
@@ -67,6 +67,9 @@ export default function InvoicePrint({
   const [issuer, setIssuer] = useState<Issuer>(invoice.issuer ?? blank);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [showSalesCode, setShowSalesCode] = useState(() =>
+    invoice.items.some((item) => !!item.carton?.code?.trim()),
+  );
   const [readyLogo, setReadyLogo] = useState('');
   const name = issuer.name.trim();
   const ready = !!name && !busy && (!issuer.logo || readyLogo === issuer.logo);
@@ -243,6 +246,9 @@ export default function InvoicePrint({
               {error}
             </p>
           )}
+          {invoice.proforma && !submit && (
+            <SalesCodeOption checked={showSalesCode} onChange={setShowSalesCode} />
+          )}
           {submit ? (
             <Button disabled={!ready} isLoading={saving} onClick={() => submit({ ...issuer, name })}>
               Simpan invoice
@@ -274,7 +280,7 @@ export default function InvoicePrint({
           </header>
           <h1>{invoice.proforma ? 'PROFORMA INVOICE' : 'INVOICE'}</h1>
           {invoice.proforma ? (
-            <ProformaTable invoice={invoice} />
+            <ProformaTable invoice={invoice} showSalesCode={showSalesCode} />
           ) : (
             <>
               <div className="flex flex-wrap justify-between gap-4 my-6">

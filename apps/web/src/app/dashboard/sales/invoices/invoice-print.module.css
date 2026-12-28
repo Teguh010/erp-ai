@@ -48,7 +48,7 @@
 .export table :is(td, th) { border: 1px solid black; text-align: center; padding: 4px 2px; }
 .export table .totals td:first-child { background: white; border: none; }
 .export table tr td:first-child { text-align: center; }
-.export table tbody:not(.totals) td:nth-child(3) { text-align: left; }
+.export table td.description { text-align: left; }
 .export thead { display: table-header-group; border-bottom: 2px solid; }
 .export thead, .totals { background: #fff1c9; font-weight: bold; print-color-adjust: exact; }
 .terms { font-size: 12px; white-space: pre-line; }
@@ -60,6 +60,6 @@
 }
 @media print {
   .export table { font-size: 7.5pt; }
-  .export table td:nth-child(10) { font-size: 7pt; }
+  .export table td.dimensions { font-size: 7pt; }
   .export { font-size: 9pt; }
 }

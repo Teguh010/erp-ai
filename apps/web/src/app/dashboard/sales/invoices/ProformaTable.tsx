@@ -3,7 +3,31 @@ import type { PrintableInvoice } from './InvoicePrint';
 import styles from './invoice-print.module.css';
 
 const amount = (n: number) => n.toLocaleString('id-ID');
-export function ProformaTable({ invoice }: { invoice: PrintableInvoice }) {
+export function SalesCodeOption({
+  checked,
+  onChange,
+}: {
+  checked: boolean;
+  onChange: (visible: boolean) => void;
+}) {
+  return (
+    <label className="inline-flex items-center gap-2 text-sm text-gray-700">
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      Tampilkan Sales Code
+    </label>
+  );
+}
+
+export function ProformaTable({
+  invoice,
+  showSalesCode,
+}: {
+  invoice: PrintableInvoice;
+  showSalesCode: boolean;
+}) {
+  const widths = showSalesCode
+    ? [3, 10, 18, 7, 7, 8, 10, 8, 12, 10, 7]
+    : [3, 28, 7, 7, 8, 10, 8, 12, 10, 7];
   const rows = invoice.items;
   const totalVolume = rows.reduce((sum, line) => sum + volume(line.carton!, line.quantity), 0);
   return (
@@ -11,14 +35,14 @@ export function ProformaTable({ invoice }: { invoice: PrintableInvoice }) {
       <ShippingHeader invoice={invoice} />
       <table>
         <colgroup>
-          {[3, 10, 18, 7, 7, 8, 10, 8, 12, 10, 7].map((n, i) => (
+          {widths.map((n, i) => (
             <col key={i} style={{ width: n + '%' }} />
           ))}
         </colgroup>
         <thead>
           <tr>
             <th>No</th>
-            <th>Sales Code</th>
+            {showSalesCode && <th>Sales Code</th>}
             <th>Description of Goods</th>
             <th>Net Weight / Pack (g)</th>
             <th>Content / Carton (Pack)</th>
@@ -36,15 +60,15 @@ export function ProformaTable({ invoice }: { invoice: PrintableInvoice }) {
             return (
               <tr key={line.id}>
                 <td>{i + 1}</td>
-                <td>{c.code}</td>
-                <td>{line.description || line.product.name}</td>
+                {showSalesCode && <td>{c.code}</td>}
+                <td className={styles.description}>{line.description || line.product.name}</td>
                 <td>{amount(c.grams)}</td>
                 <td>{amount(c.packs)}</td>
                 <td>{amount(c.price)}</td>
                 <td>{amount(line.unitPrice)}</td>
                 <td>{amount(line.quantity)}</td>
                 <td>{amount(line.subtotal)}</td>
-                <td>{dimensions(c)}</td>
+                <td className={styles.dimensions}>{dimensions(c)}</td>
                 <td>{formatVolume(volume(c, line.quantity))}</td>
               </tr>
             );
@@ -52,7 +76,7 @@ export function ProformaTable({ invoice }: { invoice: PrintableInvoice }) {
         </tbody>
         <tbody className={styles.totals}>
           <tr>
-            <td colSpan={5} />
+            <td colSpan={showSalesCode ? 5 : 4} />
             <td colSpan={2}>TOTAL</td>
             <td>{amount(rows.reduce((sum, l) => sum + l.quantity, 0))}</td>
             <td>{amount(invoice.totalAmount)}</td>

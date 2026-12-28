@@ -36,9 +36,9 @@ export default function CartonEditor({
         <fieldset key={i} className="grid grid-cols-3 gap-2 border-t pt-3">
           <div className="col-span-2">
             <Input
-              label="Sales Code"
+              label="Sales Code (opsional)"
               maxLength={60}
-              value={row.code}
+              value={row.code ?? ''}
               onChange={(e) => edit(i, { code: e.target.value })}
             />
           </div>
