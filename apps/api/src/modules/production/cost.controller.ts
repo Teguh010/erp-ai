@@ -8,6 +8,7 @@ import {
   Param,
   Post,
   Request,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
@@ -46,6 +47,8 @@ class Rate {
   @IsOptional() @IsString() @MaxLength(500) note?: string;
 }
 class Component {
+  @IsOptional() @IsIn(['material', 'packaging', 'labor', 'other']) group?: string;
+  @IsOptional() @IsString() @MaxLength(80) origin?: string;
   @IsString() @MaxLength(250) name: string;
   @IsString() @MaxLength(50) unit: string;
   @IsNumber() @Min(0) @Max(1e12) price: number;
@@ -54,6 +57,7 @@ class Component {
   @IsString() @MaxLength(250) source: string;
 }
 class Item {
+  @IsOptional() @IsString() @MaxLength(191) lineId?: string;
   @Matches(/\S/) @MaxLength(191) name: string;
   @IsBoolean() internal: boolean;
   @Matches(/\S/) @MaxLength(50) unit: string;
@@ -66,6 +70,7 @@ class Item {
   costs: Component[];
 }
 class Save {
+  @IsOptional() @IsIn(['manual', 'auto']) method?: string;
   @IsInt() @Min(0) revision: number;
   @IsInt() @Min(1) version: number;
   @IsInt() @Min(1) poRevision: number;
@@ -94,6 +99,7 @@ export function validateCosts(po: CustomerPO, body: Save) {
     lines.some(
       (l, i) =>
         sales[i].name !== l.description ||
+        (sales[i].lineId && sales[i].lineId !== l.reportId) ||
         sales[i].invoice !== invoice(l) ||
         sales[i].unit !== 'pack' ||
         !Number.isInteger(sales[i].packs),
@@ -103,19 +109,22 @@ export function validateCosts(po: CustomerPO, body: Save) {
     throw new BadRequestException('Produk atau invoice tidak sesuai PO.');
   if (body.action !== 'final') return;
   for (const i of body.items) {
-    if (
-      !i.packs ||
-      !i.costs.length ||
-      i.costs.some(
-        (c) => !c.name.trim() || !c.unit.trim() || !c.qty || !c.price || c.source.startsWith('Periksa'),
-      )
-    )
-      throw new BadRequestException(
-        'Lengkapi hasil, jumlah, satuan dan harga ' + i.name + ' serta periksa estimasi.',
-      );
-    if (!i.internal && !i.costs.some((c) => c.name.trim().toUpperCase() === 'EMKL'))
-      throw new BadRequestException('Lengkapi EMKL untuk ' + i.name);
+    const message = missingCost(i);
+    if (message) throw new BadRequestException(message);
   }
+}
+function missingCost(i: Item) {
+  if (
+    i.packs <= 0 ||
+    !i.costs.length ||
+    i.costs.some(
+      (c) =>
+        !c.name.trim() || !c.unit.trim() || c.qty <= 0 || c.price <= 0 || c.source.startsWith('Periksa'),
+    )
+  )
+    return 'Lengkapi hasil, jumlah, satuan dan harga ' + i.name + ' serta periksa estimasi.';
+  if (!i.internal && !i.costs.some((c) => c.name.trim().toUpperCase() === 'EMKL'))
+    return 'Lengkapi EMKL untuk ' + i.name;
 }
 const jakarta = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Jakarta' });
 export function lookup(history: PriceChange[], date: string, price: number) {
@@ -237,29 +246,60 @@ export class CostController {
   @Get() async list() {
     const pos = await this.db.customerPO.findMany({ orderBy: { updatedAt: 'desc' } });
     const saved = await this.db.poCost.findMany({
-      select: { poId: true, version: true, finalized: true },
+      select: { poId: true, version: true, finalized: true, snapshot: true },
+      distinct: ['poId'],
       orderBy: { version: 'desc' },
     });
+    const summaries = new Map(
+      saved.map(({ snapshot, ...meta }) => {
+        const { items, method } = snapshot as unknown as Save;
+        const sales = items.filter((i) => !i.internal);
+        return [
+          meta.poId,
+          {
+            ...meta,
+            method,
+            complete: sales.filter((i) => !missingCost(i)).length,
+            count: sales.length,
+          },
+        ];
+      }),
+    );
     return pos.map((po) => ({
       ...header(po),
       id: po.id,
       products: payload(po).lines.map((l) => l.description),
-      latest: saved.find((c) => c.poId === po.id),
+      latest: summaries.get(po.id),
     }));
   }
-  @Get(':id') async detail(@Param('id') poId: string) {
+  @Get(':id') async detail(@Param('id') poId: string, @Query('method') method?: string) {
     const po = await this.db.customerPO.findUnique({ where: { id: poId } });
     if (!po) throw new NotFoundException();
     const versions = await this.db.poCost.findMany({ where: { poId }, orderBy: { version: 'desc' } });
     return {
       versions,
       poRevision: po.revision,
-      preview: versions.length ? null : await this.preview(poId),
+      preview: versions.length ? null : await this.preview(poId, method),
     };
   }
-  @Get(':id/preview') async preview(@Param('id') id: string) {
+  @Get(':id/preview') async preview(@Param('id') id: string, @Query('method') method = 'auto') {
     const po = await this.db.customerPO.findUnique({ where: { id } });
     if (!po) throw new NotFoundException();
+    if (method === 'manual')
+      return {
+        ...header(po),
+        method,
+        items: payload(po).lines.map((l) => ({
+          lineId: l.reportId,
+          name: l.description,
+          invoice: invoice(l),
+          internal: false,
+          packs: 0,
+          unit: 'pack',
+          costs: [] as Component[],
+        })),
+      };
+    if (method !== 'auto') throw new BadRequestException('Metode HPP tidak dikenal.');
     const { materials, rates } = await this.master();
     const events = await this.db.priceChange.findMany({
       where: {
@@ -292,13 +332,15 @@ export class CostController {
         unit: string,
         qty: number,
         date: string,
+        group: string,
+        origin: string,
         master?: { id: string; price: number },
       ) {
         if (!qty) return;
         const value = master
           ? lookup(history.get(master.id) ?? [], date, master.price)
           : { price: 0, source: 'Periksa bahan' };
-        costs.push({ name, unit, qty, date, ...value });
+        costs.push({ name, unit, qty, date, group, origin, ...value });
       }
       for (const row of prod) {
         for (const m of [
@@ -311,33 +353,66 @@ export class CostController {
               x.name.toLowerCase() === m.name.toLowerCase() &&
               x.unit.toLowerCase().replace(/^l$/, 'liter') === unit.toLowerCase(),
           );
-          add(m.name, unit, m.used, row.date, match.length === 1 ? match[0] : undefined);
+          add(
+            m.name,
+            unit,
+            m.used,
+            row.date,
+            'material',
+            'Laporan produksi',
+            match.length === 1 ? match[0] : undefined,
+          );
         }
       }
       for (const r of rates.filter((r) => r.active && ['male', 'female'].includes(r.basis))) {
         for (const row of prod)
-          add(r.name, r.unit, r.basis === 'male' ? row.male : row.female, row.date, r);
+          add(
+            r.name,
+            r.unit,
+            r.basis === 'male' ? row.male : row.female,
+            row.date,
+            'labor',
+            'Laporan produksi',
+            r,
+          );
       }
       for (const row of packing.length ? packing : [{ cartons: l.actual, date: head.date }]) {
         for (const r of rates.filter((r) => r.active && ['carton', 'pack'].includes(r.basis)))
-          add(r.name, r.unit, row.cartons * (r.basis === 'pack' ? l.carton.packs : 1), row.date, r);
+          add(
+            r.name,
+            r.unit,
+            row.cartons * (r.basis === 'pack' ? l.carton.packs : 1),
+            row.date,
+            /tenaga/i.test(r.name) ? 'labor' : 'other',
+            packing.length ? 'Laporan packing' : 'Hasil PO',
+            r,
+          );
         for (const b of bom.filter((b) => b.bom.productId === l.productId)) {
           const m = materials.find((m) => m.id === b.materialId && m.category === 'Kemasan');
-          if (m) add(m.name, m.unit, row.cartons * b.quantity, row.date, m);
+          if (m) add(m.name, m.unit, row.cartons * b.quantity, row.date, 'packaging', 'BOM × karton', m);
         }
       }
       if (!prod.length)
         costs.unshift({
           name: 'Bahan produksi',
+          group: 'material',
           qty: 0,
           unit: 'kg',
           price: 0,
           date: head.date,
           source: 'Periksa bahan',
         });
-      return { name: l.description, packs, unit: 'pack', invoice: invoice(l), internal: false, costs };
+      return {
+        lineId: l.reportId,
+        name: l.description,
+        packs,
+        unit: 'pack',
+        invoice: invoice(l),
+        internal: false,
+        costs,
+      };
     });
-    return { ...head, items };
+    return { ...head, method, items };
   }
   @Post(':id') async save(
     @Param('id') poId: string,
@@ -368,7 +443,9 @@ export class CostController {
           const data = {
             actorId,
             finalized: action === 'final',
-            snapshot: JSON.parse(JSON.stringify({ ...header(po), items: body.items })),
+            snapshot: JSON.parse(
+              JSON.stringify({ ...header(po), method: body.method, items: body.items }),
+            ),
           };
           if (!latest) return tx.poCost.create({ data: { poId, version, ...data } });
           return tx.poCost.update({

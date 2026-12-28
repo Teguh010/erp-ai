@@ -122,3 +122,50 @@
     break-inside: avoid;
   }
 }
+.choices,
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+  gap: 12px;
+}
+.choices button,
+.stats div {
+  display: grid;
+  gap: 8px;
+  text-align: left;
+  padding: 20px;
+  background: white;
+  border: 1px solid #dbe4ef;
+  border-radius: 12px;
+}
+.stats strong,
+.choices b {
+  font-size: 18px;
+}
+.choices span,
+.stats span {
+  color: #475569;
+  font-weight: 400;
+  line-height: 1.6;
+}
+.section {
+  border-top: 1px solid #e2e8f0;
+  padding: 16px 0;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.section h2 {
+  min-width: 150px;
+}
+.section td select {
+  margin-top: 4px;
+  font-size: 12px;
+  padding: 4px;
+}
+.good {
+  color: #047857;
+  background: #ecfdf5;
+  border-radius: 8px;
+  padding: 8px;
+}

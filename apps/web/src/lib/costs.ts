@@ -12,7 +12,44 @@ export type Master = {
   rates: Rate[];
   materials: { id: string; name: string; unit: string; price: number; category: string }[];
 };
+export const groups = {
+  material: 'Bahan baku',
+  packaging: 'Kemasan',
+  labor: 'Tenaga kerja',
+  other: 'Biaya lainnya',
+};
+export type Group = keyof typeof groups;
+export type Method = 'manual' | 'auto';
+export function groupOf(c: Pick<Component, 'name' | 'group'>): Group {
+  if (c.group) return c.group;
+  const name = c.name.trim();
+  if (/tenaga|pekerja|upah/i.test(name)) return 'labor';
+  if (/plastik|kardus|sticker|stiker|botol|kemasan/i.test(name)) return 'packaging';
+  return /^(admin|devaluasi|emkl|sablon)$/i.test(name) ? 'other' : 'material';
+}
+export function pending(i: Item) {
+  if (i.packs <= 0 || !i.unit.trim() || (!i.internal && !Number.isInteger(i.packs)))
+    return 'Isi hasil produksi';
+  if (!i.costs.length) return 'Isi biaya';
+  if (
+    i.costs.some(
+      (c) =>
+        !c.date ||
+        !c.name.trim() ||
+        !c.unit.trim() ||
+        c.qty <= 0 ||
+        c.price <= 0 ||
+        c.source.startsWith('Periksa'),
+    )
+  )
+    return 'Periksa biaya';
+  if (!i.internal && !i.costs.some((c) => c.name.trim().toUpperCase() === 'EMKL'))
+    return 'Tambahkan EMKL';
+  return '';
+}
 export type Component = {
+  group?: Group;
+  origin?: string;
   name: string;
   unit: string;
   date: string;
@@ -21,6 +58,7 @@ export type Component = {
   source: string;
 };
 export type Item = {
+  lineId?: string;
   name: string;
   unit: string;
   internal: boolean;
@@ -29,6 +67,7 @@ export type Item = {
   costs: Component[];
 };
 export type Snapshot = {
+  method?: Method;
   number: string;
   invoiceNo: string;
   customerName: string;
@@ -37,7 +76,11 @@ export type Snapshot = {
   items: Item[];
 };
 export type Version = { version: number; revision: number; finalized: boolean; snapshot: Snapshot };
-export type Order = Omit<Snapshot, 'items'> & { id: string; products: string[]; latest?: Version };
+export type Order = Omit<Snapshot, 'items'> & {
+  id: string;
+  products: string[];
+  latest?: Pick<Version, 'version' | 'finalized'> & { complete: number; count: number; method?: Method };
+};
 export const fmt = (n: number) => n.toLocaleString('id-ID', { maximumFractionDigits: 2 });
 export const sum = (items: Item[], label?: string) =>
   items.reduce(

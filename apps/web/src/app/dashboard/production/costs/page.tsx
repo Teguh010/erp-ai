@@ -6,6 +6,11 @@ import { api } from '@/lib/api';
 import { getApiErrorMessage } from '@/lib/utils';
 import {
   fmt,
+  groups,
+  groupOf,
+  pending,
+  type Group,
+  type Method,
   excel,
   recap,
   detail,
@@ -42,7 +47,10 @@ function Grid({ rows }: { rows: (string | number)[][] }) {
   );
 }
 type Result = { versions: Version[]; preview: Snapshot; poRevision: number };
-const status = (v?: Version) => (!v ? 'Belum dibuat' : v.finalized ? 'Final' : 'Draft');
+const methodName = (m?: Method) =>
+  m === 'manual' ? 'Manual' : m === 'auto' ? 'Otomatis' : 'Data tersimpan';
+const status = (v?: Pick<Version, 'finalized'>) =>
+  !v ? 'Belum dibuat' : v.finalized ? 'Final' : 'Draft';
 export default function Page() {
   const { data, isError, refetch } = useQuery({
     queryKey: ['costOrders'],
@@ -52,6 +60,18 @@ export default function Page() {
     queryKey: ['costMaster'],
     queryFn: () => api.costs<Master>('/master'),
   });
+  const [creating, create] = useState<Order>();
+  const [editing, editor] = useState(false);
+  function selectItem(n: number) {
+    pick(n);
+    editor(true);
+    window.scrollTo(0, 0);
+  }
+  function begin(o: Order, method?: Method) {
+    run(async () =>
+      show(o.id, await api.costs<Result>('/' + o.id + (method ? '?method=' + method : ''))),
+    );
+  }
   const [q, query] = useState(''),
     [from, start] = useState(''),
     [to, end] = useState(''),
@@ -81,6 +101,8 @@ export default function Page() {
     }
   }
   function show(key: string, r: Result, n = 0) {
+    create(undefined);
+    editor(false);
     open(key);
     load(r);
     choose(n);
@@ -91,6 +113,41 @@ export default function Page() {
   function leave() {
     return !dirty || confirm('Tinggalkan perubahan yang belum disimpan?');
   }
+  if (creating)
+    return (
+      <main className={css.page} inert={busy}>
+        <div className={css.bar}>
+          <button onClick={() => create(undefined)}>← Daftar PO</button>
+          <h1>Buat HPP · {creating.number}</h1>
+        </div>
+        <p>
+          {creating.customerName} · {creating.products.length} produk · {creating.date}
+        </p>
+        <section className={css.card}>
+          <h2>Pilih metode pengisian</h2>
+          <p>
+            Kedua metode memakai produk dan invoice dari PO Customer. Kamu bisa mengoreksi biaya sebelum
+            finalisasi.
+          </p>
+          <div className={css.choices}>
+            <button onClick={() => begin(creating, 'auto')}>
+              <b>Otomatis</b>
+              <span>
+                Ambil hasil packing, bahan dan tenaga dari laporan. Gunakan BOM kemasan dan tarif yang
+                tersedia, lalu periksa estimasi.
+              </span>
+            </button>
+            <button onClick={() => begin(creating, 'manual')}>
+              <b>Manual</b>
+              <span>
+                Masukkan hasil dan biaya per produk dari catatan atau Excel. Bisa dimulai tanpa laporan
+                produksi dan packing.
+              </span>
+            </button>
+          </div>
+        </section>
+      </main>
+    );
   if (!draft || !result)
     return (
       <main className={css.page} inert={busy}>
@@ -130,7 +187,7 @@ export default function Page() {
             <table>
               <thead>
                 <tr>
-                  {['PO', 'Tanggal', 'Customer', 'Produk', 'Status', ''].map((x) => (
+                  {['PO', 'Tanggal', 'Customer', 'Produk lengkap', 'Metode', 'Status', ''].map((x) => (
                     <th key={x}>{x}</th>
                   ))}
                 </tr>
@@ -143,14 +200,14 @@ export default function Page() {
                     </td>
                     <td>{o.date}</td>
                     <td>{o.customerName}</td>
-                    <td>{o.products.length}</td>
+                    <td>
+                      {o.latest?.complete ?? 0} / {o.latest?.count ?? o.products.length}
+                    </td>
+                    <td>{o.latest ? methodName(o.latest.method) : '—'}</td>
                     <td>{status(o.latest)}</td>
                     <td>
-                      <button
-                        disabled={busy}
-                        onClick={() => run(async () => show(o.id, await api.costs<Result>('/' + o.id)))}
-                      >
-                        {o.latest ? 'Detail' : 'Buat HPP'}
+                      <button disabled={busy} onClick={() => (o.latest ? begin(o) : create(o))}>
+                        {o.latest ? (o.latest.finalized ? 'Detail' : 'Lanjutkan') : 'Buat HPP'}
                       </button>
                     </td>
                   </tr>
@@ -182,7 +239,7 @@ export default function Page() {
   function update(n: number, p: Partial<Component>) {
     edit({ costs: item.costs.map((c, j) => (j === n ? { ...c, source: 'Manual', ...p } : c)) });
   }
-  function chooseCost(value: string, row?: number) {
+  function chooseCost(value: string, group: Group, row?: number) {
     const m = options[Number(value)];
     const date = (row === undefined ? '' : item.costs[row].date) || s.date;
     run(async () => {
@@ -191,12 +248,27 @@ export default function Page() {
             '/price/' + ('category' in m ? 'product' : 'rate') + '/' + m.id + '/' + date,
           )
         : { price: 0, source: 'Manual' };
-      const fields = { name: m?.name ?? '', unit: m?.unit ?? 'kg', date, ...value };
+      const fields = {
+        group,
+        origin: 'Input manual',
+        name: m?.name ?? '',
+        unit: m?.unit ?? { material: 'kg', packaging: 'pcs', labor: 'orang', other: 'pack' }[group],
+        date,
+        ...value,
+      };
       if (row !== undefined) update(row, fields);
       else edit({ costs: [...item.costs, { ...fields, qty: 1 }] });
     });
   }
-  function save(action: string) {
+  function save(action: string, advance = false) {
+    if (action === 'final') {
+      const incomplete = s.items.findIndex((i) => pending(i));
+      if (incomplete >= 0) {
+        selectItem(incomplete);
+        alert(s.items[incomplete].name + ' · ' + pending(s.items[incomplete]));
+        return;
+      }
+    }
     if (
       action === 'final' &&
       !confirm(
@@ -209,6 +281,7 @@ export default function Page() {
         version: ver,
         revision: v?.revision ?? 0,
         poRevision: s.poRevision,
+        method: s.method,
         items: s.items,
         action,
       });
@@ -216,20 +289,30 @@ export default function Page() {
         ...result!,
         versions: [next, ...result!.versions.filter((r) => r.version !== next.version)],
       });
+      if (advance && index + 1 < s.items.length) selectItem(index + 1);
+      else window.scrollTo(0, 0);
       await refetch();
     });
   }
   const rows = recap(s.items);
+  const summary = rows.at(-1)!;
+  const remaining = s.items.filter((i) => pending(i)).length;
+  const sections = Object.keys(groups) as Group[];
+  const manual = s.method === 'manual';
+
   return (
     <main className={css.page} inert={busy}>
       <div className={css.bar}>
         <button
           disabled={busy}
           onClick={() => {
-            if (leave()) set(undefined);
+            if (editing) {
+              editor(false);
+              window.scrollTo(0, 0);
+            } else if (leave()) set(undefined);
           }}
         >
-          ← Daftar PO
+          {editing ? '← Semua produk' : '← Daftar PO'}
         </button>
         <h1>HPP · {s.number}</h1>
         {v ? (
@@ -252,7 +335,7 @@ export default function Page() {
         {dirty && <span className={css.warning}>Belum disimpan</span>}
       </div>
       <p>
-        {s.customerName} · {s.date} · Invoice {s.invoiceNo}
+        {s.customerName} · {s.date} · Invoice {s.invoiceNo} · {methodName(s.method)}
       </p>
       <div className={css.bar}>
         {locked ? (
@@ -270,24 +353,77 @@ export default function Page() {
               Finalisasi
             </button>
             <button
-              disabled={busy}
               onClick={() => {
+                const method = manual ? 'auto' : 'manual';
                 if (
-                  confirm(
-                    'Buat ulang dari PO dan master? Seluruh input manual di tampilan ini akan diganti, termasuk produk internal.',
+                  !confirm(
+                    'Mulai ulang dengan metode ' +
+                      methodName(method) +
+                      '? Semua hasil dan biaya di layar akan diganti, termasuk produk internal. Draft tersimpan hanya berubah setelah disimpan kembali.',
                   )
                 )
-                  run(async () => {
-                    const preview = await api.costs<Snapshot>('/' + id + '/preview');
-                    set(preview);
-                    load({ ...result, poRevision: preview.poRevision });
-                    pick(0);
-                    mark(true);
-                  });
+                  return;
+                run(async () => {
+                  const preview = await api.costs<Snapshot>('/' + id + '/preview?method=' + method);
+                  show(id, { ...result, poRevision: preview.poRevision, preview });
+                  set(preview);
+                  mark(true);
+                });
               }}
             >
-              Ambil ulang data
+              {manual ? 'Mulai ulang otomatis' : 'Mulai ulang manual'}
             </button>
+            {(!manual || stale) && (
+              <button
+                disabled={busy}
+                onClick={() => {
+                  if (
+                    confirm(
+                      manual
+                        ? 'Sinkronkan invoice dan produk dari PO? Biaya dipertahankan untuk nama produk yang sama dan unik. Unduh Excel dahulu untuk mencadangkan baris yang dihapus atau berganti nama.'
+                        : 'Buat ulang dari PO dan master? Seluruh input manual di tampilan ini akan diganti, termasuk produk internal.',
+                    )
+                  )
+                    run(async () => {
+                      const preview = await api.costs<Snapshot>(
+                        '/' + id + '/preview?method=' + (s.method ?? 'auto'),
+                      );
+                      if (manual) {
+                        const sales = s.items.filter((i) => !i.internal);
+                        for (const fresh of preview.items) {
+                          const byId = sales.find((i) => fresh.lineId && i.lineId === fresh.lineId);
+                          if (byId) {
+                            fresh.packs = byId.packs;
+                            fresh.costs = byId.costs;
+                            continue;
+                          }
+                          const matching = sales.filter((i) => !i.lineId && i.name === fresh.name);
+                          if (
+                            matching.length === 1 &&
+                            preview.items.filter((i) => i.name === fresh.name).length === 1
+                          ) {
+                            fresh.packs = matching[0].packs;
+                            fresh.costs = matching[0].costs;
+                          } else if (matching.length) {
+                            alert(
+                              'Nama produk ganda tidak bisa dicocokkan. Unduh Excel lalu mulai ulang untuk mengisi kembali.',
+                            );
+                            return;
+                          }
+                        }
+                        preview.items.push(...s.items.filter((i) => i.internal));
+                      }
+                      editor(false);
+                      set(preview);
+                      load({ ...result, poRevision: preview.poRevision });
+                      pick(0);
+                      mark(true);
+                    });
+                }}
+              >
+                {manual ? 'Sinkronkan PO' : 'Ambil ulang data'}
+              </button>
+            )}
           </>
         )}
         <button onClick={() => window.print()}>Cetak / PDF</button>
@@ -300,219 +436,377 @@ export default function Page() {
           Data PO sudah berubah.{' '}
           {locked
             ? 'Versi ini tetap memakai data saat finalisasi.'
-            : 'Ambil ulang data sebelum menyimpan. Simpan salinan Excel terlebih dahulu jika perlu.'}
+            : manual
+              ? 'Sinkronkan PO sebelum menyimpan.'
+              : 'Ambil ulang data sebelum menyimpan. Simpan salinan Excel terlebih dahulu jika perlu.'}
         </div>
       )}
-      <section className={css.card}>
-        <h2>Rekap penjualan</h2>
-        <div className="overflow-auto">
-          <Grid rows={rows} />
-        </div>
-        <p>
-          Admin, devaluasi dan EMKL sudah termasuk dalam HPP. Margin dihitung dari invoice dikurangi HPP.
-          Produk internal tidak masuk rekap.
-        </p>
-      </section>
-      <section className={css.card}>
-        <div className={css.bar}>
-          <h2>Rincian biaya</h2>
-          <select aria-label="Produk" value={index} onChange={(e) => pick(Number(e.target.value))}>
-            {s.items.map((x, n) => (
-              <option key={n} value={n}>
-                {n + 1}. {x.name}
-                {x.internal ? ' (internal)' : ''}
-              </option>
-            ))}
-          </select>
-          {!locked && (
-            <button
-              onClick={() => {
-                const name = prompt('Nama produk internal, misalnya Kentang Matang');
-                if (name?.trim()) {
-                  change([
-                    ...s.items,
-                    { internal: true, name: name.trim(), unit: 'kg', packs: 0, invoice: 0, costs: [] },
-                  ]);
-                  pick(s.items.length);
-                }
-              }}
-            >
-              + Produk internal
-            </button>
-          )}
-          {!locked && item.internal && (
-            <button
-              onClick={() => {
-                if (confirm('Hapus produk internal ini?')) {
-                  change(s.items.filter((_, n) => n !== index));
-                  pick(0);
-                }
-              }}
-            >
-              Hapus produk internal
-            </button>
-          )}
-        </div>
-        {locked ? (
-          <Grid rows={detail(item)} />
-        ) : (
-          <>
+      {!editing ? (
+        <>
+          <div className={css.stats}>
+            {['Invoice', 'Total HPP', 'Margin', 'Margin (%)'].map((label, n) => {
+              const val = summary[[4, 3, 5, 6][n]];
+              return (
+                <div key={label}>
+                  <span>
+                    {label}
+                    {remaining && n > 0 ? ' sementara' : ''}
+                  </span>
+                  <strong>
+                    {typeof val === 'number' ? (n === 3 ? fmt(val) + '%' : 'Rp' + fmt(val)) : '—'}
+                  </strong>
+                </div>
+              );
+            })}
+          </div>
+          <section className={css.card}>
             <div className={css.bar}>
-              <label>
-                Hasil ({item.unit})
-                <input
-                  type="number"
-                  min="0"
-                  value={item.packs}
-                  onChange={(e) => edit({ packs: Number(e.target.value) })}
-                />
-              </label>
-              {item.internal && (
-                <label>
-                  Satuan
-                  <input value={item.unit} onChange={(e) => edit({ unit: e.target.value })} />
-                </label>
+              <h2>
+                Produk · {s.items.length - remaining}/{s.items.length} lengkap
+              </h2>
+              {!locked && (
+                <button
+                  onClick={() => {
+                    const name = prompt('Nama produk internal, misalnya Kentang Matang');
+                    if (name?.trim()) {
+                      change([
+                        ...s.items,
+                        {
+                          internal: true,
+                          name: name.trim(),
+                          unit: 'kg',
+                          packs: 0,
+                          invoice: 0,
+                          costs: [],
+                        },
+                      ]);
+                      selectItem(s.items.length);
+                    }
+                  }}
+                >
+                  + Produk internal
+                </button>
               )}
-              <b>
-                HPP Rp{fmt(total)} ·{' '}
-                {item.packs ? 'Rp' + fmt(total / item.packs) + ' / ' + item.unit : 'Lengkapi hasil'}
-              </b>
             </div>
             <p>
-              Periksa jumlah bahan, tenaga per sesi dan kemasan. Koreksi hasil hanya mengubah pembagi
-              HPP. Sesuaikan jumlah biaya terkait secara manual. Harga kuning perlu diperiksa sebelum
-              finalisasi.
+              {locked
+                ? 'Pilih rincian untuk melihat biaya setiap produk.'
+                : manual
+                  ? 'Isi hasil dan komponen biaya untuk setiap produk. EMKL wajib untuk produk penjualan.'
+                  : 'Periksa hasil packing dan rincian biaya per produk. Lengkapi baris kuning dan EMKL.'}
             </p>
             <div className="overflow-auto">
               <table>
                 <thead>
                   <tr>
-                    {[
-                      'Komponen',
-                      'Tanggal',
-                      'Jumlah',
-                      'Satuan',
-                      'Harga (Rp)',
-                      'Biaya (Rp)',
-                      'Sumber',
-                      '',
-                    ].map((h) => (
-                      <th key={h}>{h}</th>
+                    {['Produk', 'Hasil', 'HPP / satuan', 'Total HPP', 'Kelengkapan', ''].map((x) => (
+                      <th key={x}>{x}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {item.costs.map((c, n) => (
-                    <tr
-                      key={n}
-                      className={c.source.startsWith('Periksa') || !c.price || !c.qty ? css.warning : ''}
-                    >
-                      <td>
-                        <input
-                          aria-label="Komponen"
-                          className="w-44"
-                          value={c.name}
-                          onChange={(e) => update(n, { name: e.target.value, source: 'Periksa nama' })}
-                        />
-                        {c.source.startsWith('Periksa') && (
-                          <div>
-                            <select
-                              className="w-44 mt-1"
-                              value=""
-                              aria-label="Cocokkan harga"
-                              onChange={(e) => chooseCost(e.target.value, n)}
-                            >
-                              <option value="" disabled>
-                                Pilih dari master
-                              </option>
-                              {options.map((m, j) => (
-                                <option key={j} value={j}>
-                                  {m.name} · {m.unit}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                        )}
-                      </td>
-                      <td>
-                        <input
-                          aria-label="Tanggal"
-                          type="date"
-                          value={c.date}
-                          onChange={(e) =>
-                            update(n, { date: e.target.value, source: 'Periksa tanggal' })
-                          }
-                        />
-                      </td>
-                      <td>
-                        <input
-                          aria-label="Jumlah"
-                          type="number"
-                          step="any"
-                          min="0"
-                          className="w-24"
-                          value={c.qty}
-                          onChange={(e) => update(n, { qty: Number(e.target.value), source: c.source })}
-                        />
-                      </td>
-                      <td>
-                        <input
-                          aria-label="Satuan"
-                          className="w-20"
-                          value={c.unit}
-                          onChange={(e) => update(n, { unit: e.target.value, source: 'Periksa satuan' })}
-                        />
-                      </td>
-                      <td>
-                        <input
-                          aria-label="Harga"
-                          type="number"
-                          step="any"
-                          min="0"
-                          className="w-32"
-                          value={c.price}
-                          onChange={(e) => update(n, { price: Number(e.target.value) })}
-                        />
-                      </td>
-                      <td>{fmt(c.qty * c.price)}</td>
-                      <td>
-                        {c.source.startsWith('Periksa') && c.price > 0 ? (
-                          <button onClick={() => update(n, { source: 'Diperiksa manual' })}>
-                            Konfirmasi harga
+                  {s.items.map((line, n) => {
+                    const subtotal = sum([line]),
+                      issue = pending(line);
+                    return (
+                      <tr key={n}>
+                        <td>
+                          <b>{line.name}</b>
+                          {line.internal ? ' · Internal' : ''}
+                        </td>
+                        <td>
+                          {fmt(line.packs)} {line.unit}
+                        </td>
+                        <td>
+                          {line.packs && line.costs.length ? 'Rp' + fmt(subtotal / line.packs) : '—'}
+                        </td>
+                        <td>{line.costs.length ? 'Rp' + fmt(subtotal) : '—'}</td>
+                        <td>
+                          <span className={issue ? css.warning : css.good}>{issue || 'Lengkap'}</span>
+                        </td>
+                        <td>
+                          <button onClick={() => selectItem(n)}>
+                            {locked ? 'Rincian' : line.costs.length ? 'Edit biaya' : 'Input biaya'}
                           </button>
-                        ) : (
-                          c.source
-                        )}
-                      </td>
-                      <td>
-                        <button
-                          aria-label="Hapus baris"
-                          onClick={() => edit({ costs: item.costs.filter((_, j) => n !== j) })}
-                        >
-                          Hapus
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
-            <div className={css.bar}>
-              <select aria-label="Tambah komponen" value="" onChange={(e) => chooseCost(e.target.value)}>
-                <option value="" disabled>
-                  + Tambah komponen
-                </option>
-                <option value="-1">Isi manual</option>
-                {options.map((m, n) => (
-                  <option key={n} value={n}>
-                    {m.name} · {m.unit} · Rp{fmt(m.price)}
-                  </option>
-                ))}
-              </select>
+          </section>
+          <section className={css.card}>
+            <h2>Rekap penjualan</h2>
+            <div className="overflow-auto">
+              <Grid rows={rows} />
             </div>
-          </>
-        )}
-      </section>
+            <p>Admin, devaluasi dan EMKL sudah termasuk dalam HPP. Produk internal tidak masuk rekap.</p>
+          </section>
+        </>
+      ) : (
+        <section className={css.card}>
+          <div className={css.bar}>
+            <h2>
+              {index + 1}. {item.name}
+            </h2>
+            {!locked && pending(item) && <span className={css.warning}>{pending(item)}</span>}
+            {!locked && item.internal && (
+              <button
+                onClick={() => {
+                  if (confirm('Hapus produk internal ini?')) {
+                    change(s.items.filter((_, n) => n !== index));
+                    pick(0);
+                    editor(false);
+                  }
+                }}
+              >
+                Hapus produk internal
+              </button>
+            )}
+          </div>
+          {locked ? (
+            <Grid rows={detail(item)} />
+          ) : (
+            <>
+              <div className={css.bar}>
+                <label>
+                  Hasil ({item.unit})
+                  <input
+                    type="number"
+                    min="0"
+                    value={item.packs}
+                    onChange={(e) => edit({ packs: Number(e.target.value) })}
+                  />
+                </label>
+                {item.internal && (
+                  <label>
+                    Satuan
+                    <input value={item.unit} onChange={(e) => edit({ unit: e.target.value })} />
+                  </label>
+                )}
+                <b>
+                  HPP Rp{fmt(total)} ·{' '}
+                  {item.packs ? 'Rp' + fmt(total / item.packs) + ' / ' + item.unit : 'Lengkapi hasil'}
+                </b>
+              </div>
+              <p>
+                {manual || item.internal
+                  ? 'Masukkan hasil, lalu tambahkan biaya dengan mengetik sendiri atau memilih dari master.'
+                  : 'Jumlah berasal dari laporan atau BOM. Harga mengikuti riwayat pada tanggal pemakaian. Jika hasil diubah, sesuaikan jumlah tiap biaya secara manual.'}{' '}
+                {item.internal
+                  ? 'Salin biaya per satuan ke produk yang menggunakannya.'
+                  : 'Tambahkan EMKL di Biaya lainnya.'}
+              </p>
+              {sections.map((group) => {
+                const entries = item.costs
+                  .map((c, n) => ({ c, n }))
+                  .filter(({ c }) => groupOf(c) === group);
+                const matches = options
+                  .map((m, j) => ({ m, j }))
+                  .filter(({ m }) =>
+                    'category' in m
+                      ? (m.category === 'Kemasan' ? 'packaging' : 'material') === group
+                      : (/tenaga/i.test(m.name) || ['male', 'female'].includes(m.basis)
+                          ? 'labor'
+                          : 'other') === group,
+                  );
+                return (
+                  <div key={group} className={css.section}>
+                    <div className={css.bar}>
+                      <h2>{groups[group]}</h2>
+                      <b>Rp{fmt(entries.reduce((v, { c }) => v + c.price * c.qty, 0))}</b>
+                      <button onClick={() => chooseCost('-1', group)}>
+                        + Tambah {groups[group].toLowerCase()}
+                      </button>
+                      {!!matches.length && (
+                        <select
+                          aria-label={'Master ' + groups[group]}
+                          value=""
+                          onChange={(e) => chooseCost(e.target.value, group)}
+                        >
+                          <option value="" disabled>
+                            Pilih dari master
+                          </option>
+                          {matches.map(({ m, j }) => (
+                            <option key={j} value={j}>
+                              {m.name} · {m.unit}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                    </div>
+                    {!!entries.length && (
+                      <div className="overflow-auto">
+                        <table>
+                          <thead>
+                            <tr>
+                              {[
+                                'Komponen',
+                                'Tanggal',
+                                'Jumlah',
+                                'Satuan',
+                                'Harga (Rp)',
+                                'Biaya (Rp)',
+                                'Sumber',
+                                '',
+                              ].map((h) => (
+                                <th key={h}>{h}</th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {entries.map(({ c, n }) => (
+                              <tr
+                                key={n}
+                                className={
+                                  c.source.startsWith('Periksa') || !c.price || !c.qty ? css.warning : ''
+                                }
+                              >
+                                <td>
+                                  <input
+                                    aria-label="Komponen"
+                                    className="w-44"
+                                    value={c.name}
+                                    onChange={(e) =>
+                                      update(n, {
+                                        name: e.target.value,
+                                        source: c.source === 'Manual' ? 'Manual' : 'Periksa nama',
+                                      })
+                                    }
+                                  />
+                                  <div>
+                                    <select
+                                      aria-label="Kelompok"
+                                      value={group}
+                                      onChange={(e) =>
+                                        update(n, { ...c, group: e.target.value as Group })
+                                      }
+                                    >
+                                      {sections.map((g) => (
+                                        <option key={g} value={g}>
+                                          {groups[g]}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  </div>
+                                  {c.source.startsWith('Periksa') && (
+                                    <div>
+                                      <select
+                                        className="w-44 mt-1"
+                                        value=""
+                                        aria-label="Cocokkan harga"
+                                        onChange={(e) => chooseCost(e.target.value, group, n)}
+                                      >
+                                        <option value="" disabled>
+                                          Pilih dari master
+                                        </option>
+                                        {matches.map(({ m, j }) => (
+                                          <option key={j} value={j}>
+                                            {m.name} · {m.unit}
+                                          </option>
+                                        ))}
+                                      </select>
+                                    </div>
+                                  )}
+                                </td>
+                                <td>
+                                  <input
+                                    aria-label="Tanggal"
+                                    type="date"
+                                    value={c.date}
+                                    onChange={(e) =>
+                                      update(n, {
+                                        date: e.target.value,
+                                        source: c.source === 'Manual' ? 'Manual' : 'Periksa tanggal',
+                                      })
+                                    }
+                                  />
+                                </td>
+                                <td>
+                                  <input
+                                    aria-label="Jumlah"
+                                    type="number"
+                                    step="any"
+                                    min="0"
+                                    className="w-24"
+                                    value={c.qty}
+                                    onChange={(e) =>
+                                      update(n, {
+                                        qty: Number(e.target.value),
+                                        origin: 'Jumlah manual',
+                                        source: c.source,
+                                      })
+                                    }
+                                  />
+                                </td>
+                                <td>
+                                  <input
+                                    aria-label="Satuan"
+                                    className="w-20"
+                                    value={c.unit}
+                                    onChange={(e) =>
+                                      update(n, {
+                                        unit: e.target.value,
+                                        source: c.source === 'Manual' ? 'Manual' : 'Periksa satuan',
+                                      })
+                                    }
+                                  />
+                                </td>
+                                <td>
+                                  <input
+                                    aria-label="Harga"
+                                    type="number"
+                                    step="any"
+                                    min="0"
+                                    className="w-32"
+                                    value={c.price}
+                                    onChange={(e) => update(n, { price: Number(e.target.value) })}
+                                  />
+                                </td>
+                                <td>{fmt(c.qty * c.price)}</td>
+                                <td>
+                                  {c.origin && <div>{c.origin}</div>}
+                                  {c.source.startsWith('Periksa') && c.price > 0 ? (
+                                    <button onClick={() => update(n, { source: 'Diperiksa manual' })}>
+                                      Konfirmasi harga
+                                    </button>
+                                  ) : (
+                                    c.source
+                                  )}
+                                </td>
+                                <td>
+                                  <button
+                                    aria-label="Hapus baris"
+                                    onClick={() => edit({ costs: item.costs.filter((_, j) => n !== j) })}
+                                  >
+                                    Hapus
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+              <div className={css.bar}>
+                <b>Total Rp{fmt(total)}</b>
+                <button disabled={stale} onClick={() => save('save')}>
+                  Simpan draft
+                </button>
+                {index + 1 < s.items.length && (
+                  <button className={css.primary} disabled={stale} onClick={() => save('save', true)}>
+                    Simpan &amp; produk selanjutnya
+                  </button>
+                )}
+              </div>
+            </>
+          )}
+        </section>
+      )}
       {createPortal(
         <div className={css.print}>
           <style>{'@media print{@page{size:A4 landscape;margin:10mm}}'}</style>

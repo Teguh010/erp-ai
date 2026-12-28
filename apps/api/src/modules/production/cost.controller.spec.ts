@@ -61,12 +61,10 @@ it('uses packing for output, shipment for invoice and dated usage for materials'
     bOMItem: { findMany: () => [] },
   };
   const c = new CostController(db as never);
-  jest
-    .spyOn(c, 'master')
-    .mockResolvedValue({
-      rates: [],
-      materials: [{ id: '1', unit: 'Liter', name: 'Minyak Goreng', category: 'Bahan Baku', price: 8 }],
-    });
+  jest.spyOn(c, 'master').mockResolvedValue({
+    rates: [],
+    materials: [{ id: '1', unit: 'Liter', name: 'Minyak Goreng', category: 'Bahan Baku', price: 8 }],
+  });
   const {
     items: [i],
   } = await c.preview('x');
@@ -89,8 +87,62 @@ it('locks final versions and copies the stored snapshot when revising', async ()
   const req = { user: { sub: 'admin' } } as Parameters<typeof controller.save>[2];
   const body = { version: 1, revision: 3, poRevision: 2, items: [], action: 'save' };
   await expect(controller.save('po', body, req)).rejects.toThrow(/Versi/);
-  await expect(controller.save('po', { ...body, action: 'revise', revision: 1 }, req)).rejects.toThrow(/Versi/);
+  await expect(controller.save('po', { ...body, action: 'revise', revision: 1 }, req)).rejects.toThrow(
+    /Versi/,
+  );
   await controller.save('po', { ...body, action: 'revise' }, req);
   expect(create).toHaveBeenCalledTimes(1);
   expect(create).toHaveBeenCalledWith({ data: { poId: 'po', version: 2, actorId: 'admin', snapshot } });
+});
+
+it('starts manual costs without reports, saves the selected method and group and resumes the draft', async () => {
+  const po = {
+    number: '61',
+    revision: 1,
+    payload: {
+      date: '2026-12-28',
+      lines: [{ description: 'Rambak', actual: 99, shipped: 2, carton: { packs: 14, price: 1000 } }],
+    },
+  };
+  let saved: unknown;
+  const tx = {
+    customerPO: { findUnique: () => po },
+    poCost: {
+      findFirst: () => saved,
+      findMany: () => (saved ? [saved] : []),
+      create: ({ data }: { data: unknown }) => (saved = data),
+    },
+  };
+  const controller = new CostController({
+    ...tx,
+    $transaction: (fn: (t: typeof tx) => unknown) => fn(tx),
+  } as never);
+  const preview = await controller.preview('po', 'manual');
+  expect(preview.items[0]).toMatchObject({ packs: 0, invoice: 28000, costs: [] });
+  preview.items[0].packs = 28;
+  preview.items[0].costs.push({
+    name: 'EMKL',
+    date: po.payload.date,
+    group: 'other',
+    qty: 28,
+    price: 500,
+    source: 'Manual',
+    unit: 'pack',
+  });
+  const body = {
+    method: preview.method,
+    items: preview.items,
+    action: 'save',
+    version: 1,
+    revision: 0,
+    poRevision: 1,
+  };
+  await controller.save('po', body, { user: { sub: 'admin' } } as never);
+  const detail = await controller.detail('po', 'auto');
+  expect(detail.preview).toBeNull();
+  expect(detail.versions[0].snapshot).toMatchObject({
+    method: 'manual',
+    items: [{ packs: 28, costs: [{ group: 'other' }] }],
+  });
+  await expect(controller.preview('po', 'invalid')).rejects.toThrow('Metode');
 });
