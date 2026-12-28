@@ -623,30 +623,66 @@ export default function Page() {
               <table>
                 <thead>
                   <tr>
-                    {['Produk', 'Hasil', 'HPP / satuan', 'Total HPP', 'Kelengkapan', ''].map((x) => (
+                    {[
+                      'Produk',
+                      'Tahap tercatat',
+                      'Hasil',
+                      'HPP / satuan',
+                      'HPP / karton',
+                      'Total HPP',
+                      'Kelengkapan',
+                      '',
+                    ].map((x) => (
                       <th key={x}>{x}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {matches.map(({ line, n }) => {
+                    const recorded = line.flow?.stages.filter((t) => t.days.length).length;
                     const subtotal = sum([line]),
                       issue = pending(line);
                     return (
                       <tr key={n}>
                         <td>
-                          <b>{line.name}</b>
+                          <button className={css.link} onClick={() => selectItem(n)}>
+                            {line.name}
+                          </button>
                           {line.internal ? ' · Internal' : ''}
+                        </td>
+                        <td>
+                          {line.flow ? (
+                            <div className={css.bar}>
+                              <progress
+                                aria-label="Tahap tercatat"
+                                max={line.flow.stages.length}
+                                value={recorded}
+                              />
+                              {recorded}/
+                              {line.flow.stages.length}
+                            </div>
+                          ) : (
+                            '—'
+                          )}
                         </td>
                         <td>
                           {fmt(line.packs)} {line.unit}
                         </td>
                         <td>
-                          {line.packs && line.costs.length ? 'Rp' + fmt(subtotal / line.packs) : '—'}
+                          {line.packs && line.costs.length
+                            ? 'Rp' + fmt(subtotal / line.packs)
+                            : '—'}
+                        </td>
+                        <td>
+                          {line.flow && line.packs > 0 && line.costs.length
+                            ? 'Rp' + fmt((subtotal / line.packs) * line.flow.cartonSize)
+                            : '—'}
                         </td>
                         <td>{line.costs.length ? 'Rp' + fmt(subtotal) : '—'}</td>
                         <td>
-                          <span className={issue ? css.warning : css.good}>{issue || 'Lengkap'}</span>
+                          <span className={issue ? css.warning : css.good}>
+                            {issue || 'Lengkap'}
+                          </span>
                         </td>
                         <td>
                           <button onClick={() => selectItem(n)}>
@@ -722,6 +758,8 @@ export default function Page() {
             <>
               <StageEditor
                 flow={item.flow}
+                invoice={item.invoice}
+                busy={busy}
                 date={s.date}
                 locked={locked}
                 master={master}

@@ -231,3 +231,205 @@
     width: 100%;
   }
 }
+.page button.link {
+  border: 0;
+  padding: 0;
+  font-weight: 600;
+}
+.page progress {
+  width: 62px;
+  height: 9px;
+  accent-color: #0d9488;
+}
+.steps {
+  display: flex;
+  gap: 10px;
+  overflow: auto;
+  padding: 3px;
+  scroll-margin: 90px;
+}
+.steps button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 0 162px;
+  text-align: left;
+  color: #334155;
+  overflow-wrap: anywhere;
+}
+.steps button span {
+  display: grid;
+  place-items: center;
+  background: #eef2f7;
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  flex: none;
+}
+.steps small {
+  display: block;
+  color: #475569;
+  margin-top: 3px;
+}
+.steps button[aria-current] {
+  background: #eff6ff;
+  border-color: #2563eb;
+  color: #1d4ed8;
+}
+.steps button[aria-current] span {
+  background: #2563eb;
+  color: white;
+}
+.settings summary {
+  cursor: pointer;
+  color: #475569;
+  font-size: 13px;
+}
+.settings[open] summary {
+  margin-bottom: 10px;
+}
+.finish {
+  display: grid;
+  gap: 8px;
+  padding: 18px;
+  border: 1px solid #cfe4fa;
+  background: #f8fbff;
+  border-radius: 12px;
+}
+.finish > strong {
+  font-size: 22px;
+  color: #1d4ed8;
+}
+.insights {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+}
+.insights section {
+  padding: 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  min-width: 0;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+.insights p,
+.drawer footer p {
+  font-size: 12px;
+}
+.insights button.legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  color: #334155;
+  border: none;
+  font-size: 13px;
+}
+.legend span {
+  height: 10px;
+  width: 10px;
+  border-radius: 50%;
+}
+.drawer {
+  margin: 0 0 0 auto;
+  height: 100dvh;
+  max-height: none;
+  width: min(840px, 100vw);
+  max-width: none;
+  padding: 0;
+  color: #1e293b;
+  background: white;
+}
+.drawer::backdrop {
+  background: #0f172a66;
+}
+.drawer fieldset {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0 22px;
+  gap: 18px;
+  min-height: 100%;
+  grid-template-rows: auto auto auto;
+}
+.drawer header,
+.drawer footer {
+  position: sticky;
+  background: white;
+  z-index: 1;
+  padding: 16px 0;
+  justify-content: space-between;
+  align-self: start;
+}
+.drawer header {
+  top: 0;
+  border-bottom: 1px solid #e2e8f0;
+}
+.drawer footer {
+  bottom: 0;
+  border-top: 1px solid #e2e8f0;
+  align-self: end;
+}
+.drawer h3 {
+  font-weight: 600;
+  align-self: end;
+}
+.drawer table,
+.drawer tbody {
+  display: grid;
+  gap: 10px;
+  white-space: normal;
+}
+.drawer thead {
+  display: none;
+}
+.drawer tr {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(138px, 100%), 1fr));
+  gap: 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 14px;
+}
+.drawer tr td {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.drawer td::before {
+  display: block;
+  font-size: 12px;
+  color: #475569;
+  margin-bottom: 4px;
+}
+.drawer td:nth-child(1)::before {
+  content: 'Komponen';
+}
+.drawer td:nth-child(2)::before {
+  content: 'Kelompok';
+}
+.drawer td:nth-child(3)::before {
+  content: 'Jumlah';
+}
+.drawer td:nth-child(4)::before {
+  content: 'Satuan';
+}
+.drawer td:nth-child(5)::before {
+  content: 'Harga (Rp)';
+}
+.drawer td:nth-child(6)::before {
+  content: 'Total (Rp)';
+}
+.drawer td:nth-child(7)::before {
+  content: 'Sumber';
+}
+.drawer td :is(input, select) {
+  width: 100%;
+}
+body:has(.drawer[open]) {
+  overflow: hidden;
+}
