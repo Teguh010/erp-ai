@@ -1,3 +1,4 @@
+import { calculate, feeIndex, feeNames, flowIssue } from './stage-cost';
 import {
   BadRequestException,
   Body,
@@ -15,6 +16,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { Type } from 'class-transformer';
 import {
   IsString,
+  IsObject,
   IsBoolean,
   MaxLength,
   IsOptional,
@@ -56,7 +58,36 @@ class Component {
   @Matches(/^\d{4}-\d\d-\d\d$/) @IsDateString({ strict: true }) date: string;
   @IsString() @MaxLength(250) source: string;
 }
+class CostDay {
+  @Matches(/^\d{4}-\d\d-\d\d$/) @IsDateString({ strict: true }) date: string;
+  @IsString() @MaxLength(191) activity: string;
+  @IsOptional() @IsString() @MaxLength(500) note?: string;
+  @IsNumber() @Min(0) @Max(1e13) output: number;
+  @IsNumber() @Min(0) @Max(1e13) loss: number;
+  @IsNumber() @Min(0) @Max(1e13) used: number;
+  @IsArray()
+  @ArrayMaxSize(1000)
+  @ValidateNested({ each: true })
+  @Type(() => Component)
+  costs: Component[];
+}
+class CostStage {
+  @IsString() @MaxLength(150) name: string;
+  @IsString() @MaxLength(50) unit: string;
+  @IsArray() @ArrayMaxSize(1000) @ValidateNested({ each: true }) @Type(() => CostDay) days: CostDay[];
+}
+class ProductionFlow {
+  @IsInt() @Min(1) cartonSize: number;
+  @IsArray()
+  @ArrayMaxSize(100)
+  @ValidateNested({ each: true })
+  @Type(() => CostStage)
+  stages: CostStage[];
+  @IsArray() @ArrayMaxSize(3) @ValidateNested({ each: true }) @Type(() => Component) fees: Component[];
+}
 class Item {
+  @IsOptional() @IsObject() @ValidateNested() @Type(() => ProductionFlow) flow?: ProductionFlow;
+
   @IsOptional() @IsString() @MaxLength(191) lineId?: string;
   @Matches(/\S/) @MaxLength(191) name: string;
   @IsBoolean() internal: boolean;
@@ -76,6 +107,24 @@ class Save {
   @IsInt() @Min(1) poRevision: number;
   @IsIn(['save', 'final', 'revise']) action: string;
   @IsArray() @ArrayMaxSize(600) @ValidateNested({ each: true }) @Type(() => Item) items: Item[];
+}
+// Preserve individual cost lines while combining shifts from the same calendar day.
+function byDate(days: CostDay[]) {
+  const entries = new Map<string, CostDay>();
+  for (const d of days) {
+    const saved = entries.get(d.date);
+    if (!saved) {
+      entries.set(d.date, { ...d, costs: [...d.costs] });
+      continue;
+    }
+    saved.output += d.output;
+    saved.loss += d.loss;
+    saved.costs.push(...d.costs);
+    if (saved.activity !== d.activity)
+      saved.activity = (saved.activity + ' · ' + d.activity).slice(0, 191);
+    saved.note = [saved.note, d.note].filter(Boolean).join(' · ').slice(0, 500);
+  }
+  return [...entries.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
 const payload = (po: CustomerPO) => po.payload as unknown as OrderData & { customerName: string };
 function header(po: CustomerPO) {
@@ -107,6 +156,24 @@ export function validateCosts(po: CustomerPO, body: Save) {
     body.items.some((i) => i.internal && i.invoice !== 0)
   )
     throw new BadRequestException('Produk atau invoice tidak sesuai PO.');
+  for (const [idx, item] of sales.entries()) {
+    if (!item.flow) continue;
+    const flow = item.flow;
+    if (!flow.stages.length || flow.cartonSize !== lines[idx].carton.packs || flow.fees.length !== 3)
+      throw new BadRequestException('Periksa tahapan, biaya akhir dan isi karton.');
+    const result = calculate(flow);
+    for (const stage of result.stages) {
+      if (stage.left < 0 || stage.days.some((day) => day.net < 0) || !Number.isFinite(stage.rate))
+        throw new BadRequestException('Susut atau pemakaian melebihi hasil ' + stage.name);
+    }
+    if (!Number.isSafeInteger(result.packs))
+      throw new BadRequestException('Hasil packing harus dalam pack utuh.');
+    item.packs = result.packs;
+    item.costs = result.costs;
+    flow.fees = result.fees;
+  }
+  if (body.items.some((i) => i.internal && i.flow))
+    throw new BadRequestException('Produk internal terpisah tidak memiliki tahap.');
   if (body.action !== 'final') return;
   for (const i of body.items) {
     const message = missingCost(i);
@@ -114,6 +181,10 @@ export function validateCosts(po: CustomerPO, body: Save) {
   }
 }
 function missingCost(i: Item) {
+  if (i.flow) {
+    const issue = flowIssue(i.flow);
+    return issue ? i.name + ' · ' + issue : undefined;
+  }
   if (
     i.packs <= 0 ||
     !i.costs.length ||
@@ -297,6 +368,21 @@ export class CostController {
           packs: 0,
           unit: 'pack',
           costs: [] as Component[],
+          flow: {
+            cartonSize: l.carton.packs,
+            stages: [
+              { name: 'Produksi', unit: 'kg', days: [] as CostDay[] },
+              { name: 'Packing', unit: 'pack', days: [] as CostDay[] },
+            ],
+            fees: feeNames.map((name) => ({
+              name,
+              qty: 0,
+              unit: 'pack',
+              price: 0,
+              source: 'Manual',
+              date: header(po).date,
+            })),
+          } as ProductionFlow,
         })),
       };
     if (method !== 'auto') throw new BadRequestException('Metode HPP tidak dikenal.');
@@ -323,11 +409,12 @@ export class CostController {
     });
     const head = header(po);
     const items = payload(po).lines.map((l) => {
-      const costs: Component[] = [],
-        packs = l.actual * l.carton.packs;
-      const prod = l.reports?.production?.rows || [],
-        packing = l.reports?.packing || [];
-      function add(
+      const prod = l.reports?.production;
+      const packing = l.reports?.packing ?? [];
+      const bottled = prod?.process === 'processing';
+      const cartonSize = l.carton.packs;
+      const active = rates.filter((r) => r.active);
+      function charge(
         name: string,
         unit: string,
         qty: number,
@@ -335,73 +422,135 @@ export class CostController {
         group: string,
         origin: string,
         master?: { id: string; price: number },
-      ) {
-        if (!qty) return;
+      ): Component {
         const value = master
           ? lookup(history.get(master.id) ?? [], date, master.price)
-          : { price: 0, source: 'Periksa bahan' };
-        costs.push({ name, unit, qty, date, group, origin, ...value });
+          : { price: 0, source: 'Periksa harga' };
+        return { name, unit, qty, date, group, origin, ...value };
       }
-      for (const row of prod) {
+      const productionDays: CostDay[] = (prod?.rows ?? []).map((row) => {
+        const costs: Component[] = [];
         for (const m of [
-          ...row.materials.map((m) => ({ ...m, unit: 'kg' })),
+          ...row.materials.map((x) => ({ ...x, unit: 'kg' })),
           { unit: 'Liter', name: 'Minyak Goreng', used: row.oil },
         ]) {
-          const unit = m.unit;
+          if (!m.used) continue;
           const match = materials.filter(
             (x) =>
               x.name.toLowerCase() === m.name.toLowerCase() &&
-              x.unit.toLowerCase().replace(/^l$/, 'liter') === unit.toLowerCase(),
+              x.unit.toLowerCase().replace(/^l$/, 'liter') === m.unit.toLowerCase(),
           );
-          add(
-            m.name,
-            unit,
-            m.used,
-            row.date,
-            'material',
-            'Laporan produksi',
-            match.length === 1 ? match[0] : undefined,
+          costs.push(
+            charge(
+              m.name,
+              m.unit,
+              m.used,
+              row.date,
+              'material',
+              'Laporan produksi',
+              match.length === 1 ? match[0] : undefined,
+            ),
           );
         }
-      }
-      for (const r of rates.filter((r) => r.active && ['male', 'female'].includes(r.basis))) {
-        for (const row of prod)
-          add(
-            r.name,
-            r.unit,
-            r.basis === 'male' ? row.male : row.female,
-            row.date,
-            'labor',
-            'Laporan produksi',
-            r,
+        for (const basis of ['male', 'female']) {
+          const qty = basis === 'male' ? row.male : row.female;
+          if (!qty) continue;
+          const workers = active.filter((r) => r.basis === basis);
+          if (!workers.length)
+            costs.push(
+              charge(
+                basis === 'male' ? 'Tenaga Laki' : 'Tenaga Perempuan',
+                'orang',
+                qty,
+                row.date,
+                'labor',
+                'Laporan produksi',
+              ),
+            );
+          for (const r of workers)
+            costs.push(charge(r.name, r.unit, qty, row.date, 'labor', 'Laporan produksi', r));
+        }
+        return {
+          date: row.date,
+          activity: row.activity || 'Produksi',
+          output: row.output ?? 0,
+          loss: bottled ? 0 : row.waste || 0,
+          used: 0,
+          costs,
+          note:
+            bottled && row.waste
+              ? 'Susut laporan ' + row.waste + ' kg. Isi susut dalam botol bila ada.'
+              : '',
+        };
+      });
+      const packDays: CostDay[] = (
+        packing.length ? packing : l.actual ? [{ date: head.date, cartons: l.actual, crumbs: 0 }] : []
+      ).map((row) => {
+        const costs: Component[] = [];
+        for (const r of active.filter(
+          (r) => ['carton', 'pack'].includes(r.basis) && feeIndex(r.name) < 0,
+        )) {
+          costs.push(
+            charge(
+              r.name,
+              r.unit,
+              row.cartons * (r.basis === 'pack' ? cartonSize : 1),
+              row.date,
+              /tenaga/i.test(r.name) ? 'labor' : 'other',
+              'Laporan packing',
+              r,
+            ),
           );
-      }
-      for (const row of packing.length ? packing : [{ cartons: l.actual, date: head.date }]) {
-        for (const r of rates.filter((r) => r.active && ['carton', 'pack'].includes(r.basis)))
-          add(
-            r.name,
-            r.unit,
-            row.cartons * (r.basis === 'pack' ? l.carton.packs : 1),
-            row.date,
-            /tenaga/i.test(r.name) ? 'labor' : 'other',
-            packing.length ? 'Laporan packing' : 'Hasil PO',
-            r,
-          );
+        }
         for (const b of bom.filter((b) => b.bom.productId === l.productId)) {
           const m = materials.find((m) => m.id === b.materialId && m.category === 'Kemasan');
-          if (m) add(m.name, m.unit, row.cartons * b.quantity, row.date, 'packaging', 'BOM × karton', m);
+          if (m)
+            costs.push(
+              charge(m.name, m.unit, row.cartons * b.quantity, row.date, 'packaging', 'BOM × karton', m),
+            );
         }
-      }
-      if (!prod.length)
-        costs.unshift({
-          name: 'Bahan produksi',
-          group: 'material',
-          qty: 0,
-          unit: 'kg',
-          price: 0,
-          date: head.date,
-          source: 'Periksa bahan',
-        });
+        return {
+          date: row.date,
+          activity: 'Packing',
+          output: row.cartons * cartonSize,
+          loss: 0,
+          used: 0,
+          costs,
+          note: row.crumbs ? 'Remukan ' + row.crumbs + ' kg. Hasil laporan dalam pack.' : '',
+        };
+      });
+      const end =
+        packDays
+          .map((d) => d.date)
+          .sort()
+          .at(-1) ?? head.date;
+      const flow: ProductionFlow = {
+        cartonSize,
+        stages: [
+          {
+            name: bottled ? 'Pengolahan' : prod ? 'Penggorengan' : 'Produksi',
+            unit: bottled ? 'botol' : 'kg',
+            days: byDate(productionDays),
+          },
+          { name: 'Packing', unit: 'pack', days: byDate(packDays) },
+        ],
+        fees: feeNames.map((name) => {
+          const r = active.find(
+            (x) => feeIndex(x.name) === feeIndex(name) && ['carton', 'pack'].includes(x.basis),
+          );
+          return charge(
+            name,
+            r?.basis === 'carton' ? 'karton' : 'pack',
+            0,
+            end,
+            'other',
+            'Biaya akhir',
+            r,
+          );
+        }),
+      };
+      const { costs, packs, fees } = calculate(flow);
+      flow.fees = fees;
       return {
         lineId: l.reportId,
         name: l.description,
@@ -410,6 +559,7 @@ export class CostController {
         invoice: invoice(l),
         internal: false,
         costs,
+        flow,
       };
     });
     return { ...head, method, items };
@@ -439,6 +589,13 @@ export class CostController {
             });
           if (latest?.finalized || action === 'revise' || po.revision !== body.poRevision)
             throw conflict();
+          const oldItems = (latest?.snapshot as unknown as Save | undefined)?.items;
+          if (
+            (!latest || oldItems?.some((i) => i.flow)) &&
+            body.items.some((i) => !i.internal && !i.flow)
+          ) {
+            throw new BadRequestException('Muat ulang halaman untuk menghitung HPP bertahap.');
+          }
           validateCosts(po, body);
           const data = {
             actorId,

@@ -1,21 +1,22 @@
-# Rencana implementasi HPP per PO Customer
+# HPP bertahap per PO Customer
 
-Rencana sebelumnya tersimpan di [arsip](docs/PLAN_LEGACY.md). Lingkup ini mengganti HPP Harian. HPP standar BOM dan biaya pada order produksi tetap tersedia.
+## Tujuan
 
-## Urutan pekerjaan
+Super Admin membuka PO, memilih produk, lalu melihat HPP Harian dan HPP Final pada setiap tahap. HPP harian ada di dalam produk. Menu laporan harian lama tetap dihapus. HPP standar BOM dan order produksi tetap tersedia.
 
-1. Hapus menu, rute, API, tes khusus dan seed HPP Harian. Biarkan transaksi produksi lama tetap tersimpan.
-2. Simpan riwayat harga bahan dan kemasan saat dibuat, diubah manual, atau diterima dari supplier. Catat waktu, pengguna, sumber, catatan dan referensi. Harga penerimaan per satuan stok adalah harga karton dibagi isi karton. Tampilkan tabel dan grafik.
-3. Sediakan Master Biaya HPP untuk Super Admin dengan satuan, dasar jumlah, tarif, status aktif dan riwayat.
-4. Buat draft berdasarkan satu PO Customer. Ambil produk, hasil packing, penggunaan bahan dan tenaga per tanggal, serta invoice real dari jumlah kirim. Tandai data yang perlu diperiksa. Gunakan tarif terakhir yang berlaku pada hari pemakaian di Jakarta. Jika belum ada riwayat, tandai harga master sebagai perkiraan.
-5. Hitung biaya per baris dari jumlah × harga. Masukkan EMKL. Izinkan koreksi dan penambahan komponen. Kentang Matang dihitung mandiri dan dimasukkan manual ke Kentang Pedas. Tidak ada biaya borongan, alokasi lintas PO, mutasi stok, atau hubungan otomatis antartahap.
-6. Rekap seluruh produk penjualan. Tampilkan HPP per pack, margin nominal dan persentase, admin, devaluasi serta EMKL. Hindari penghitungan ganda atas produk internal.
-7. Simpan snapshot final, lindungi dari perubahan sumber dan konflik versi. Revisi membuat draft baru dengan arsip lama tetap tersedia. Filter menurut tanggal PO, nomor, customer, produk dan status.
-8. Cetak detail dan rekap PDF, ekspor satu workbook Excel per PO. Tambahkan contoh PO 54 terpisah dari transaksi nyata.
-9. Uji perhitungan, konversi pembelian, riwayat, revisi, ekspor, dan build. Sinkronkan skema lokal tanpa reset. Deployment production terpisah.
+## Implementasi
 
-## Pemeriksaan penerimaan
+1. Pertahankan snapshot HPP lama, termasuk DEMO-54. Tambahkan rincian tahap opsional pada JSON produk di PoCost. Draft baru menggunakan tahapan. Revisi menyalin versi final. Perubahan sumber hanya diambil atas permintaan.
+2. Sediakan metode manual dan otomatis. Pembuatan otomatis memetakan sesi laporan produksi serta packing ke tanggal aktivitas, memakai jumlah bahan, tenaga, tarif, BOM kemasan dan harga historis WIB. Beberapa sesi di hari yang sama tetap dapat ditelusuri. Pengguna memeriksa estimasi dan memasukkan jumlah yang digunakan dari tahap sebelumnya. Tahap tambahan diisi manual.
+3. Izinkan tambah, ubah dan hapus tahap sebelum packing. Setiap hari berisi tanggal, keterangan, hasil bruto, susut normal, pemakaian tahap sebelumnya, bahan, tenaga, kemasan dan biaya lain. Packing selalu terakhir dengan satuan pack.
+4. Hitung HPP final tahap dari jumlah biaya seluruh hari dibagi hasil bersih. Gunakan nilai penuh sebelum pembulatan untuk transfer biaya. Sisa bernilai tetap tercatat tanpa mutasi stok atau alokasi ke PO lain. Cegah susut dan pemakaian berlebih.
+5. Tambahkan Admin, Devaluasi dan EMKL sekali setelah packing. Hitung HPP produk per pack dan per karton sesuai isi karton PO. Rekap memakai biaya packing beserta biaya akhir. Bandingkan dengan invoice real berdasarkan jumlah kirim. Jaga riwayat, penguncian versi final dan pemeriksaan konflik.
+6. Pertahankan tab, pencarian dan semua produk. Perluas rincian web, PDF dan Excel. Tambahkan seed terpisah untuk contoh produksi bertahap tanpa mengubah PO lain. Perbarui panduan.
+7. Uji rumus, validasi API, penyimpanan, versi lama, alur browser, ekspor dan build. Deployment terpisah.
 
-- Perubahan harga hari ini tidak mengubah laporan final. Draft hanya diperbarui lewat tindakan pengguna.
-- Laporan dengan invoice nol tidak membagi angka dengan nol. Biaya belum lengkap tidak boleh difinalisasi.
-- Data latihan bisa ditambahkan ulang tanpa menggandakan PO. Tidak membuat akun demo lewat perintah khusus HPP.
+## Penerimaan
+
+- Rp6.750.000 untuk 450 kg dengan susut 10 kg menghasilkan 440 kg bersih. Pemakaian 400 kg meneruskan sekitar Rp6.136.364. Sisa 40 kg bernilai sekitar Rp613.636.
+- Biaya hanya diteruskan lewat jumlah pemakaian. Jangan menjumlahkan semua total tahap ke rekap.
+- Perubahan draft memperbarui biaya hilir. Harga historis versi final tidak ikut berubah.
+- Seed bisa diulang. Laporan tanpa invoice tidak membagi dengan nol.

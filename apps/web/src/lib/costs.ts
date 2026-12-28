@@ -1,3 +1,4 @@
+import { calculate, flowIssue, type Flow } from './stage-cost';
 export type Rate = {
   id?: string;
   revision: number;
@@ -28,6 +29,7 @@ export function groupOf(c: Pick<Component, 'name' | 'group'>): Group {
   return /^(admin|devaluasi|emkl|sablon)$/i.test(name) ? 'other' : 'material';
 }
 export function pending(i: Item) {
+  if (i.flow) return flowIssue(i.flow);
   if (i.packs <= 0 || !i.unit.trim() || (!i.internal && !Number.isInteger(i.packs)))
     return 'Isi hasil produksi';
   if (!i.costs.length) return 'Isi biaya';
@@ -58,6 +60,7 @@ export type Component = {
   source: string;
 };
 export type Item = {
+  flow?: Flow;
   lineId?: string;
   name: string;
   unit: string;
@@ -132,7 +135,75 @@ export function recap(items: Item[]) {
     ),
   ];
 }
+export function stagedItem(flow: Flow) {
+  const { packs, costs, fees } = calculate(flow);
+  return {
+    flow: { ...flow, fees },
+    packs,
+    costs: costs.map((c) => ({ ...c, group: 'other' as const })),
+  };
+}
 export function detail(item: Item) {
+  if (item.flow) {
+    const { stages, fees, total, perPack, perCarton, packs } = calculate(item.flow);
+    const rows: (string | number)[][] = [
+      ['Tahap / komponen', 'Tanggal', 'Jumlah', 'Satuan', 'Harga (Rp)', 'Biaya (Rp)', 'Keterangan'],
+    ];
+    for (const [i, stage] of stages.entries()) {
+      rows.push([i + 1 + '. ' + stage.name, '', '', '', '', '', 'HPP Harian']);
+      for (const day of stage.days) {
+        rows.push([day.activity, day.date, day.output, stage.unit, '', '', day.note ?? '']);
+        if (i)
+          rows.push([
+            stages[i - 1].name,
+            day.date,
+            day.used,
+            stages[i - 1].unit,
+            stage.inputPrice,
+            day.transfer,
+            'Dari tahap sebelumnya',
+          ]);
+        for (const c of day.costs)
+          rows.push([c.name, day.date, c.qty, c.unit, c.price, c.qty * c.price, c.source]);
+        rows.push([
+          'Hasil bersih harian',
+          day.date,
+          day.net,
+          stage.unit,
+          day.rate,
+          day.cost,
+          'Susut ' + fmt(day.loss),
+        ]);
+      }
+      rows.push([
+        'HPP Final ' + stage.name,
+        '',
+        stage.net,
+        stage.unit,
+        stage.rate,
+        stage.cost,
+        'Bruto ' + fmt(stage.output) + ' · Susut ' + fmt(stage.loss),
+      ]);
+      if (i < stages.length - 1)
+        rows.push([
+          'Sisa produksi',
+          '',
+          stage.left,
+          stage.unit,
+          stage.rate,
+          stage.balance,
+          'Dipakai ' + fmt(stage.used),
+        ]);
+    }
+    rows.push(['Biaya akhir', '', '', '', '', '', '']);
+    for (const c of fees) rows.push([c.name, c.date, c.qty, c.unit, c.price, c.qty * c.price, c.source]);
+    rows.push(
+      ['HPP / karton', '', item.flow.cartonSize, 'pack', perPack, perCarton, ''],
+      ['HPP Final Produk', '', packs, 'pack', perPack, total, ''],
+    );
+    return rows;
+  }
+
   const total = sum([item]);
   return [
     ['Komponen', 'Tanggal', 'Jumlah', 'Satuan', 'Harga (Rp)', 'Biaya (Rp)', 'Sumber'],
@@ -160,13 +231,26 @@ export async function excel(s: Snapshot, v: number, status: string) {
       r.eachCell((cell) => {
         if (typeof cell.value === 'number') cell.numFmt = '#,##0.00';
       });
-      if (n === 2 || n === ws.rowCount) {
+      if (
+        n === 2 ||
+        n === ws.rowCount ||
+        r.getCell(7).value === 'HPP Harian' ||
+        String(r.getCell(1).value).startsWith('HPP Final')
+      ) {
         r.font = { bold: true, color: { argb: 'FFFFFFFF' } };
         r.eachCell((c) => {
           c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF155E75' } };
         });
       }
     });
+    if (rows[0][0] === 'Tahap / komponen') {
+      ws.getColumn(7).width = 42;
+      ws.eachRow((r) =>
+        r.eachCell((c) => {
+          c.alignment = { wrapText: true, vertical: 'middle' };
+        }),
+      );
+    }
     ws.views = [{ state: 'frozen', ySplit: 2 }];
   }
   sheet('Rekap', recap(s.items));

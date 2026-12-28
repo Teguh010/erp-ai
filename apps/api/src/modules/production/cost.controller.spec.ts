@@ -71,7 +71,12 @@ it('uses packing for output, shipment for invoice and dated usage for materials'
   expect(i).toMatchObject({
     packs: 30,
     invoice: 400,
-    costs: [{ date, qty: 4, price: 8, source: 'Periksa estimasi' }],
+    flow: {
+      stages: [
+        { days: [{ costs: [{ date, qty: 4, price: 8, source: 'Periksa estimasi' }] }] },
+        { days: [{ output: 30, used: 0 }] },
+      ],
+    },
   });
 });
 
@@ -119,9 +124,26 @@ it('starts manual costs without reports, saves the selected method and group and
   } as never);
   const preview = await controller.preview('po', 'manual');
   expect(preview.items[0]).toMatchObject({ packs: 0, invoice: 28000, costs: [] });
-  preview.items[0].packs = 28;
-  preview.items[0].costs.push({
-    name: 'EMKL',
+  const flow = preview.items[0].flow;
+  flow.stages[0].days.push({
+    date: po.payload.date,
+    activity: 'Goreng',
+    output: 2,
+    loss: 0,
+    used: 0,
+    costs: [],
+  });
+  flow.stages[1].days.push({
+    date: po.payload.date,
+    activity: 'Packing',
+    output: 28,
+    loss: 0,
+    used: 2,
+    costs: [],
+  });
+  preview.items[0].packs = 999;
+  flow.stages[0].days[0].costs.push({
+    name: 'Garam',
     date: po.payload.date,
     group: 'other',
     qty: 28,
@@ -142,7 +164,12 @@ it('starts manual costs without reports, saves the selected method and group and
   expect(detail.preview).toBeNull();
   expect(detail.versions[0].snapshot).toMatchObject({
     method: 'manual',
-    items: [{ packs: 28, costs: [{ group: 'other' }] }],
+    items: [
+      {
+        packs: 28,
+        flow: { stages: [{ days: [{ costs: [{ group: 'other' }] }] }, { days: [{ used: 2 }] }] },
+      },
+    ],
   });
   await expect(controller.preview('po', 'invalid')).rejects.toThrow('Metode');
 });

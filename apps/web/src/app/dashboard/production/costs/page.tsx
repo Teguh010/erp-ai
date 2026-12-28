@@ -24,6 +24,8 @@ import {
   type Master,
 } from '@/lib/costs';
 import css from './style.module.css';
+import StageEditor from './StageEditor';
+import { stagedItem } from '@/lib/costs';
 
 function Grid({ rows }: { rows: (string | number)[][] }) {
   return (
@@ -48,6 +50,12 @@ function Grid({ rows }: { rows: (string | number)[][] }) {
   );
 }
 function Breakdown({ item }: { item: Item }) {
+  if (item.flow)
+    return (
+      <div className="overflow-auto">
+        <Grid rows={detail(item)} />
+      </div>
+    );
   const total = sum([item]);
   return (
     <>
@@ -447,6 +455,9 @@ export default function Page() {
                           if (byId) {
                             fresh.packs = byId.packs;
                             fresh.costs = byId.costs;
+                            fresh.flow = byId.flow
+                              ? { ...byId.flow, cartonSize: fresh.flow!.cartonSize }
+                              : undefined;
                             continue;
                           }
                           const matching = sales.filter((i) => !i.lineId && i.name === fresh.name);
@@ -456,6 +467,9 @@ export default function Page() {
                           ) {
                             fresh.packs = matching[0].packs;
                             fresh.costs = matching[0].costs;
+                            fresh.flow = matching[0].flow
+                              ? { ...matching[0].flow, cartonSize: fresh.flow!.cartonSize }
+                              : undefined;
                           } else if (matching.length) {
                             alert(
                               'Nama produk ganda tidak bisa dicocokkan. Unduh Excel lalu mulai ulang untuk mengisi kembali.',
@@ -574,7 +588,7 @@ export default function Page() {
               <h2>
                 Produk · {s.items.length - remaining}/{s.items.length} lengkap
               </h2>
-              {!locked && (
+              {!locked && !s.items.some((i) => i.flow) && (
                 <button
                   onClick={() => {
                     const name = prompt('Nama produk internal, misalnya Kentang Matang');
@@ -602,7 +616,7 @@ export default function Page() {
               {locked
                 ? 'Pilih rincian untuk melihat biaya setiap produk.'
                 : manual
-                  ? 'Isi hasil dan komponen biaya untuk setiap produk. EMKL wajib untuk produk penjualan.'
+                  ? 'Buka produk untuk mengisi hasil dan biaya. Periksa biaya akhir sebelum finalisasi.'
                   : 'Periksa hasil packing dan rincian biaya per produk. Lengkapi baris kuning dan EMKL.'}
             </p>
             <div className="overflow-auto">
@@ -704,7 +718,30 @@ export default function Page() {
               </button>
             )}
           </div>
-          {locked ? (
+          {item.flow ? (
+            <>
+              <StageEditor
+                flow={item.flow}
+                date={s.date}
+                locked={locked}
+                master={master}
+                run={run}
+                change={(flow) => edit(stagedItem(flow))}
+              />
+              {!locked && (
+                <div className={css.bar}>
+                  <button disabled={stale} onClick={() => save('save')}>
+                    Simpan draft
+                  </button>
+                  {index + 1 < s.items.length && (
+                    <button disabled={stale} onClick={() => save('save', true)}>
+                      Simpan &amp; produk selanjutnya
+                    </button>
+                  )}
+                </div>
+              )}
+            </>
+          ) : locked ? (
             <Breakdown item={item} />
           ) : (
             <>

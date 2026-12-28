@@ -1,0 +1,120 @@
+// Both Docker builds have isolated contexts. Keep the web copy identical (checked in tests).
+export type Charge = {
+  name: string;
+  unit: string;
+  price: number;
+  qty: number;
+  source: string;
+  date: string;
+  group?: string;
+  origin?: string;
+};
+export type Day = {
+  date: string;
+  activity: string;
+  output: number;
+  loss: number;
+  used: number;
+  costs: Charge[];
+  note?: string;
+};
+export type Stage = { name: string; unit: string; days: Day[] };
+export type Flow = { cartonSize: number; stages: Stage[]; fees: Charge[] };
+export const feeNames = ['Admin', 'Devaluasi', 'EMKL'];
+export const feeIndex = (name: string) =>
+  feeNames.findIndex((f) => f.toLowerCase() === name.trim().toLowerCase());
+const value = (rows: Charge[]) => rows.reduce((a, c) => a + c.qty * c.price, 0);
+const clean = (n: number) => (Math.abs(n) < 1e-9 ? 0 : n);
+export function calculate(flow: Flow) {
+  let rate = 0;
+  const stages = flow.stages.map((stage, i) => {
+    const inputPrice = rate;
+    const days = stage.days.map((day) => {
+      const transfer = i ? day.used * inputPrice : 0;
+      const cost = transfer + value(day.costs);
+      const net = clean(day.output - day.loss);
+      return { ...day, transfer, cost, net, rate: net > 0 ? cost / net : 0 };
+    });
+    const total = (field: 'output' | 'loss' | 'cost' | 'net') => days.reduce((a, d) => a + d[field], 0);
+    const net = total('net'),
+      cost = total('cost');
+    rate = net > 0 ? cost / net : 0;
+    const used = flow.stages[i + 1]?.days.reduce((a, d) => a + d.used, 0) ?? 0;
+    const left = clean(net - used);
+    return {
+      ...stage,
+      days,
+      inputPrice,
+      cost,
+      net,
+      output: total('output'),
+      loss: total('loss'),
+      rate,
+      used,
+      left,
+      balance: left * rate,
+    };
+  });
+  const packing = stages.at(-1);
+  const packs = packing?.net ?? 0;
+  const fees = flow.fees.map((c) => ({
+    ...c,
+    qty: c.unit === 'karton' ? packs / flow.cartonSize : packs,
+  }));
+  const costs: Charge[] = packing?.days.length
+    ? [
+        {
+          name: 'HPP Final Packing',
+          date: packing.days[packing.days.length - 1].date,
+          source: 'Akumulasi tahap',
+          qty: packs,
+          unit: 'pack',
+          price: packing?.rate ?? 0,
+        },
+        ...fees,
+      ]
+    : [];
+  const total = (packing?.cost ?? 0) + value(fees);
+  const perPack = packs > 0 ? total / packs : 0;
+  return { stages, packs, fees, costs, total, perPack, perCarton: perPack * flow.cartonSize };
+}
+function incomplete(c: Charge) {
+  return (
+    !c.name.trim() ||
+    !c.unit.trim() ||
+    !c.date ||
+    c.qty <= 0 ||
+    c.price <= 0 ||
+    c.source.startsWith('Periksa')
+  );
+}
+export function flowIssue(flow: Flow) {
+  const { stages, fees } = calculate(flow);
+  if (!stages.length || !(flow.cartonSize > 0)) return 'Lengkapi tahap packing dan isi karton';
+  for (const [i, s] of stages.entries()) {
+    const last = i === stages.length - 1;
+    if (!s.name.trim() || !s.unit.trim()) return 'Lengkapi nama dan satuan tahap';
+    if (last && (s.unit !== 'pack' || s.name !== 'Packing')) return 'Tahap terakhir harus Packing';
+    if (!s.days.length) return 'Tambah HPP harian ' + s.name;
+    if (s.left < 0) return 'Pemakaian melebihi hasil bersih ' + s.name;
+    if (!Number.isFinite(s.rate) || s.cost <= 0 || s.net <= 0)
+      return 'Periksa hasil dan biaya ' + s.name;
+    for (const d of s.days) {
+      if (!d.date || !d.activity.trim() || d.loss < 0 || d.net < 0 || d.output < 0 || d.used < 0)
+        return 'Periksa tanggal, keterangan dan hasil ' + s.name;
+      if (last && (!Number.isInteger(d.output) || !Number.isInteger(d.loss)))
+        return 'Hasil dan susut packing harus dalam pack utuh';
+      if (i ? d.used <= 0 : d.used !== 0) return 'Periksa pemakaian tahap sebelumnya di ' + s.name;
+      if (d.cost <= 0 || d.costs.some((c) => incomplete(c) || c.date !== d.date))
+        return 'Periksa biaya ' + s.name + ' ' + d.date;
+      if (d.costs.some((c) => feeIndex(c.name) >= 0))
+        return 'Pindahkan Admin, Devaluasi dan EMKL ke biaya akhir';
+    }
+  }
+  if (
+    fees.length !== 3 ||
+    fees.some((c, i) => feeIndex(c.name) !== i || !['pack', 'karton'].includes(c.unit) || incomplete(c))
+  )
+    return 'Periksa biaya akhir Admin, Devaluasi dan EMKL';
+  return '';
+}
