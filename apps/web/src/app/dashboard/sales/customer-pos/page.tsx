@@ -7,6 +7,7 @@ import { api } from '@/lib/api';
 import { useAuthStore } from '@/store/auth';
 import { formatCurrency, formatDate, getApiErrorMessage } from '@/lib/utils';
 import { docs, totals, type Doc, type Order } from '@/lib/customer-po';
+import ProductionProgress from './ProductionProgress';
 import { Editor } from './Editor';
 import { Documents } from './Documents';
 import css from './po.module.css';
@@ -236,7 +237,6 @@ function Workspace() {
   const { lines, issuer, customerName } = shown.payload;
   const t = totals(lines);
   const missing = lines.filter((l) => l.shipped && (!l.expiry || !l.carton.grossKg));
-  const progress = Math.round((t.actual / t.ordered) * 100);
   const content = <Documents order={shown} doc={tab} />;
   return (
     <div className={css.workspace}>
@@ -325,15 +325,7 @@ function Workspace() {
             </div>
           ))}
         </div>
-        <div className="flex items-center gap-3 text-xs">
-          <div className="h-2 rounded-full bg-gray-100 flex-1">
-            <div
-              className="h-2 rounded-full bg-blue-600"
-              style={{ width: Math.min(progress, 100) + '%' }}
-            />
-          </div>
-          Produksi {progress}%
-        </div>
+        <ProductionProgress lines={lines} />
         {(!t.shipped || !!missing.length) && (
           <p className="text-amber-800">
             {!t.shipped

@@ -314,7 +314,7 @@ export function ProductCatalogPage({ variant }: { variant: ProductCatalogVariant
                     <StockCells quantity={stock.isSuccess ? stock.data.get(product.id) ?? 0 : undefined} />
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-2">
-                        <History kind="product" id={product.id} name={product.name} />
+                        <History kind="product" unit={product.unit?.name} id={product.id} name={product.name} />
                         <Button variant="ghost" size="sm" onClick={() => openModal(product)}>
                           <Edit className="w-4 h-4" />
                         </Button>

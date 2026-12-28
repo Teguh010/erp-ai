@@ -134,7 +134,7 @@ export default function Page() {
                   <td>{r.active ? 'Aktif' : 'Nonaktif'}</td>
                   <td>
                     <button onClick={() => set(r)}>Ubah</button>{' '}
-                    <History id={r.id!} kind="rate" name={r.name} />
+                    <History id={r.id!} kind="rate" unit={r.unit} name={r.name} />
                   </td>
                 </tr>
               ))}
