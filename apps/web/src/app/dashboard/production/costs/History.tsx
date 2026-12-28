@@ -182,12 +182,24 @@ export default function History({
     enabled: open,
   });
   const key = name.trim().toUpperCase();
+  const initial = data.find((row) => row.source === 'Harga awal katalog');
+  const catalogExample =
+    kind === 'product' && initial
+      ? {
+          label: 'harga ' + name + (unit ? ' per ' + unit : ''),
+          unit,
+          rows: samplePrices(
+            'Simulasi katalog',
+            [0.92, 0.96, 0.94, 1.03, 0.98, 1].map((factor) => Math.round(initial.price * factor)),
+          ),
+        }
+      : undefined;
   const example =
     kind === 'rate' && key === 'EMKL'
       ? emkl
       : kind === 'product' && key === 'TEPUNG TERIGU'
         ? flour
-        : undefined;
+        : catalogExample;
   const showing = example && (demo ?? (!isLoading && !isError && data.length < 2));
   return (
     <>

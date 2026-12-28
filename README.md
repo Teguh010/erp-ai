@@ -77,6 +77,21 @@ npx prisma db push
 npx prisma db seed
 ```
 
+### Sinkronisasi katalog latihan
+
+Setelah deploy API dan frontend terbaru, jalankan dari terminal API Coolify di `/app` atau dari `apps/api` di lokal.
+
+```bash
+npm run seed:catalog
+```
+
+Perintah ini menambahkan data latihan ke master aktif. Gunakan jika data simulasi memang diinginkan di database tujuan. Tidak memerlukan reset, akun baru, migrasi tambahan atau seed penuh. Bila daftar lama masih tampil, muat ulang setelah cache daftar produk kedaluwarsa (sekitar satu menit).
+
+- **Produk** memuat 12 produk jual PO 54, Keripik Pisang, Sambal Mangga, Sambel Bawang, Palm Sugar dan Coconut Sugar. Ejaan Krupuk Tempe dan Kerupuk Tempe mengacu pada produk yang sama. Kentang Matang adalah tahap internal.
+- **HPP per PO → DEMO-KATALOG** memuat 17 contoh dengan 10 karton per produk. Angka ilustrasi memakai harga per pack dari PO 54 bila tersedia, ukuran dari contoh invoice dan packing list, serta asumsi untuk data yang belum tersedia. Kemplang, Singkong dan Sambal Kemangi memakai ukuran simulasi. Berat kemasan contoh 0,8 kg per karton. Periksa sebelum digunakan untuk produksi, pembelian maupun penjualan.
+- **Bahan & Kemasan → Riwayat** menyediakan grafik simulasi untuk item baru. Catatan harga awal masuk ke master, titik simulasi hanya tampil pada grafik. Harga lama, BOM terisi dan stok tidak ditimpa. BOM per karton adalah simulasi dengan jumlah bulat. Bahan pecahan kecil tetap ada di contoh HPP harian. BOM standar dan biaya aktual per PO dapat berbeda.
+- Draft latihan DEMO-54, DEMO-59 dan DEMO-TAHAP ditambahkan jika belum tersedia. Referensi produk yang kosong pada draft latihan tersebut dan contoh PO 60 yang dikenali akan dilengkapi. PO atau HPP final dilewati. Nilai historis dan laporan tetap dipertahankan. Nama master ambigu atau satuan tidak cocok perlu diperiksa jika transaksi seed dibatalkan.
+
 ### HPP per PO (Super Admin)
 
 Setelah skema dan Prisma Client diperbarui, pilih salah satu perintah dari `apps/api` bila diperlukan.

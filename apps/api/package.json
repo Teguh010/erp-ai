@@ -10,6 +10,7 @@
   },
   "scripts": {
     "build": "nest build",
+    "seed:catalog": "tsx prisma/seed-catalog.ts",
     "seed:reports": "tsx prisma/seed-reports.ts",
     "seed:po": "tsx prisma/seed-po.ts",
     "seed:stages": "tsx prisma/seed-stages.ts",

@@ -194,8 +194,16 @@ export async function seedDemoProducts(prisma: Prisma.TransactionClient) {
     ...finishedRows,
   ];
   for (const row of rows) {
+    const aliases: Record<string, string> = {
+      'Krupuk Tempe': 'Kerupuk Tempe',
+      'Sambel Bawang': 'Sambal Bawang',
+    };
     const found = await prisma.product.findFirst({
-      where: { name: row.name, categoryId: row.categoryId, deletedAt: null },
+      where: {
+        name: aliases[row.name] ? { in: [row.name, aliases[row.name]] } : row.name,
+        categoryId: row.categoryId,
+        deletedAt: null,
+      },
     });
     const product = found ?? (await prisma.product.create({ data: row }));
     if (

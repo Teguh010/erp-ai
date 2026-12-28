@@ -1,6 +1,5 @@
-import { seedWorkReports } from './demo-work-reports';
+import {syncCatalog} from './demo-catalog';
 import { seedCustomerPO } from './demo-po';
-import { seedCosts } from './demo-costs';
 import { seedDemoPackaging } from './demo-packaging';
 import { seedDemoProducts } from './demo-products';
 import { PrismaClient } from '@prisma/client';
@@ -91,7 +90,6 @@ async function main() {
 
   await prisma.$transaction(async tx => {
     await seedDemoProducts(tx);
-    await seedCosts(tx);
   }, { timeout: 30000 });
 
   if (Number(process.env.LABOR_DAILY_RATE) > 0) {
@@ -133,7 +131,7 @@ async function main() {
   }
 
   await prisma.$transaction(seedCustomerPO);
-  await prisma.$transaction(seedWorkReports);
+  await syncCatalog(prisma);
 
   // ==================== AI DOCUMENTS ====================
   console.log('Creating sample AI documents...');
