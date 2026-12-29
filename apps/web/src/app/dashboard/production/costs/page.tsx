@@ -649,6 +649,7 @@ export default function Page() {
                             {line.name}
                           </button>
                           {line.internal ? ' · Internal' : ''}
+                          {line.flow?.manualPerPack != null && <div className="text-xs text-slate-600">HPP final manual</div>}
                         </td>
                         <td>
                           {line.flow ? (

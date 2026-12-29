@@ -7,6 +7,7 @@ import {
   calculate,
   flowIssue,
   feeIndex,
+  feeNames,
   type Charge,
   type Day,
   type Flow,
@@ -87,7 +88,8 @@ export default function StageEditor({
         }),
       }
     : saved;
-  const { stages, fees, packs } = calculate(flow);
+  const { stages, fees, packs, automaticPerPack, perPack } = calculate(flow);
+  const manual = flow.manualPerPack != null;
   const issue = flowIssue(flow);
   function editEntry(i: number) {
     expand(i);
@@ -235,11 +237,12 @@ export default function StageEditor({
               const rate = master?.rates.find(
                 (r) => r.active && feeIndex(r.name) === i && ['carton', 'pack'].includes(r.basis),
               );
+              const extra = product && i >= feeNames.length;
               const check = c.source.startsWith('Periksa');
               return (
                 <tr key={i} className={check || !c.price || !c.qty ? css.warning : ''}>
                   <td>
-                    {product || locked ? (
+                    {(product && !extra) || locked ? (
                       c.name
                     ) : (
                       <input
@@ -269,7 +272,7 @@ export default function StageEditor({
                             if (e.target.value)
                               updateCharge(i, {
                                 date: e.target.value,
-                                source: 'Periksa tanggal',
+                                source: extra ? 'Manual' : 'Periksa tanggal',
                               });
                           }}
                         />
@@ -308,7 +311,7 @@ export default function StageEditor({
                         onChange={(e) =>
                           updateCharge(i, {
                             unit: e.target.value,
-                            source: 'Periksa satuan',
+                            source: extra ? 'Manual' : 'Periksa satuan',
                           })
                         }
                       >
@@ -402,7 +405,15 @@ export default function StageEditor({
                   </td>
                   <td>
                     {!locked &&
-                      (product ? (
+                      (extra ? (
+                        <button
+                          onClick={() =>
+                            change({ ...flow, fees: flow.fees.filter((_, j) => j !== i) })
+                          }
+                        >
+                          Hapus
+                        </button>
+                      ) : product ? (
                         rate && (
                           <button
                             onClick={() =>
@@ -414,7 +425,7 @@ export default function StageEditor({
                               )
                             }
                           >
-                            Ambil tarif
+                            Gunakan harga master
                           </button>
                         )
                       ) : (
@@ -472,11 +483,98 @@ export default function StageEditor({
               {fmt(packs)} pack · {flow.cartonSize} pack/karton
             </span>
           </div>
+          <div className={css.bar}>
+            <h3 className="font-semibold">Biaya akhir</h3>
+            {!locked && fees.length < 100 && (
+              <button
+                className="ml-auto"
+                onClick={() =>
+                  change({
+                    ...flow,
+                    fees: [
+                      ...flow.fees,
+                      {
+                        name: '',
+                        date: fees[0]?.date || date,
+                        unit: 'pack',
+                        price: 0,
+                        qty: 0,
+                        group: 'other',
+                        source: 'Manual',
+                      },
+                    ],
+                  })
+                }
+              >
+                + Tambah biaya akhir
+              </button>
+            )}
+          </div>
           <p>
-            Biaya akhir dihitung sekali dari hasil packing bersih. Periksa tanggal dan tarif sebelum
-            finalisasi.
+            Jumlah mengikuti hasil packing. Pilih tarif per pack atau per karton untuk setiap biaya.
           </p>
           {charges(fees)}
+          <section className={css.finish}>
+            <h3 className="font-semibold">Metode HPP Final Produk</h3>
+            <div className={css.bar}>
+              {locked ? (
+                <b>{manual ? 'Manual' : 'Otomatis'}</b>
+              ) : (
+                <>
+                  <button
+                    aria-pressed={!manual}
+                    className={!manual ? css.primary : ''}
+                    onClick={() => change({ ...flow, manualPerPack: undefined })}
+                  >
+                    Otomatis
+                  </button>
+                  <button
+                    aria-pressed={manual}
+                    className={manual ? css.primary : ''}
+                    onClick={() => {
+                      if (!manual) change({ ...flow, manualPerPack: 0 });
+                    }}
+                  >
+                    Manual
+                  </button>
+                </>
+              )}
+              {manual && (
+                <label>
+                  HPP manual (Rp / pack)
+                  <Quantity
+                    label="HPP manual per pack"
+                    value={perPack}
+                    locked={locked}
+                    onChange={(manualPerPack) => change({ ...flow, manualPerPack })}
+                  />
+                </label>
+              )}
+            </div>
+            <p>
+              {manual
+                ? 'Masukkan nilai akhir termasuk semua biaya. Perubahan biaya hanya memperbarui pembanding otomatis.'
+                : 'HPP mengikuti biaya packing dan seluruh biaya akhir.'}
+            </p>
+            {manual && (
+              <div className={css.summaryLine}>
+                <span>
+                  Otomatis / pack <b>{packs > 0 ? money(automaticPerPack) : '—'}</b>
+                </span>
+                <span>
+                  Selisih / pack{' '}
+                  <b>
+                    {packs > 0 && perPack > 0
+                      ? (perPack > automaticPerPack ? '+' : '') + money(perPack - automaticPerPack)
+                      : '—'}
+                  </b>
+                </span>
+                <span>
+                  Digunakan / pack <b>{perPack > 0 ? money(perPack) : '—'}</b>
+                </span>
+              </div>
+            )}
+          </section>
           <Insights invoice={invoice} flow={flow} issue={issue} />
         </>
       ) : (

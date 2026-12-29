@@ -83,7 +83,8 @@ class ProductionFlow {
   @ValidateNested({ each: true })
   @Type(() => CostStage)
   stages: CostStage[];
-  @IsArray() @ArrayMaxSize(3) @ValidateNested({ each: true }) @Type(() => Component) fees: Component[];
+  @IsOptional() @IsNumber() @Min(0) @Max(1e12) manualPerPack?: number;
+  @IsArray() @ArrayMaxSize(100) @ValidateNested({ each: true }) @Type(() => Component) fees: Component[];
 }
 class Item {
   @IsOptional() @IsObject() @ValidateNested() @Type(() => ProductionFlow) flow?: ProductionFlow;
@@ -159,7 +160,7 @@ export function validateCosts(po: CustomerPO, body: Save) {
   for (const [idx, item] of sales.entries()) {
     if (!item.flow) continue;
     const flow = item.flow;
-    if (!flow.stages.length || flow.cartonSize !== lines[idx].carton.packs || flow.fees.length !== 3)
+    if (!flow.stages.length || flow.cartonSize !== lines[idx].carton.packs || flow.fees.length < feeNames.length)
       throw new BadRequestException('Periksa tahapan, biaya akhir dan isi karton.');
     const result = calculate(flow);
     for (const stage of result.stages) {

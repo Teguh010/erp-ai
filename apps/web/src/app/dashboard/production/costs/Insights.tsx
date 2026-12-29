@@ -59,7 +59,7 @@ export default function Insights({
       ) : (
         <div className={css.insights}>
           <section>
-            <h2>Komposisi biaya</h2>
+            <h2>Komposisi biaya{flow.manualPerPack != null ? ' otomatis' : ''}</h2>
             <div className={css.bar}>
               <PieChart width={186} height={186}>
                 <Pie
@@ -97,7 +97,9 @@ export default function Insights({
                     <span style={{ background: palette[i % palette.length] }} />
                     {r.name}
                     <b className="ml-auto">
-                      {active === i ? money(r.value) : fmt((r.value / total) * 100) + '%'}
+                      {active === i
+                        ? money(r.value)
+                        : fmt((r.value / result.automaticTotal) * 100) + '%'}
                     </b>
                   </button>
                 ))}

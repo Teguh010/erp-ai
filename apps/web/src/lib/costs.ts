@@ -82,14 +82,18 @@ export type Version = { version: number; revision: number; finalized: boolean; s
 export type Order = Omit<Snapshot, 'items'> & {
   id: string;
   products: string[];
-  latest?: Pick<Version, 'version' | 'finalized'> & { complete: number; count: number; method?: Method };
+  latest?: Pick<Version, 'version' | 'finalized'> & {
+    complete: number;
+    count: number;
+    method?: Method;
+  };
 };
 export const fmt = (n: number) => n.toLocaleString('id-ID', { maximumFractionDigits: 2 });
 export const sum = (items: Item[], label?: string) =>
   items.reduce(
     (total, item) =>
       total +
-      item.costs.reduce(
+      (label && item.flow?.manualPerPack != null ? item.flow.fees : item.costs).reduce(
         (s, c) => s + (!label || c.name.trim().toLowerCase() === label ? c.qty * c.price : 0),
         0,
       ),
@@ -145,7 +149,8 @@ export function stagedItem(flow: Flow) {
 }
 export function detail(item: Item) {
   if (item.flow) {
-    const { stages, fees, total, perPack, perCarton, packs } = calculate(item.flow);
+    const { stages, fees, total, perPack, perCarton, packs, automaticTotal, automaticPerPack } =
+      calculate(item.flow);
     const rows: (string | number)[][] = [
       ['Tahap / komponen', 'Tanggal', 'Jumlah', 'Satuan', 'Harga (Rp)', 'Biaya (Rp)', 'Keterangan'],
     ];
@@ -196,10 +201,33 @@ export function detail(item: Item) {
         ]);
     }
     rows.push(['Biaya akhir', '', '', '', '', '', '']);
-    for (const c of fees) rows.push([c.name, c.date, c.qty, c.unit, c.price, c.qty * c.price, c.source]);
+    for (const c of fees)
+      rows.push([c.name, c.date, c.qty, c.unit, c.price, c.qty * c.price, c.source]);
+    const manual = item.flow.manualPerPack != null;
+    if (manual)
+      rows.push(
+        [
+          'HPP otomatis',
+          '',
+          packs,
+          'pack',
+          automaticPerPack,
+          automaticTotal,
+          'Pembanding termasuk biaya akhir',
+        ],
+        [
+          'Selisih manual',
+          '',
+          packs,
+          'pack',
+          perPack - automaticPerPack,
+          total - automaticTotal,
+          'Manual dikurangi otomatis',
+        ],
+      );
     rows.push(
       ['HPP / karton', '', item.flow.cartonSize, 'pack', perPack, perCarton, ''],
-      ['HPP Final Produk', '', packs, 'pack', perPack, total, ''],
+      ['HPP Final Produk', '', packs, 'pack', perPack, total, manual ? 'Manual' : 'Otomatis'],
     );
     return rows;
   }
@@ -254,7 +282,9 @@ export async function excel(s: Snapshot, v: number, status: string) {
     ws.views = [{ state: 'frozen', ySplit: 2 }];
   }
   sheet('Rekap', recap(s.items));
-  s.items.forEach((i, n) => sheet(n + 1 + ' ' + (i.internal ? 'Internal ' : '') + i.name, detail(i)));
+  s.items.forEach((i, n) =>
+    sheet(n + 1 + ' ' + (i.internal ? 'Internal ' : '') + i.name, detail(i)),
+  );
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([await book.xlsx.writeBuffer()]));
   link.download = 'HPP-' + s.number + '-v' + v + '.xlsx';

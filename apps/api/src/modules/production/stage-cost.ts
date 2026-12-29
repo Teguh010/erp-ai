@@ -19,7 +19,7 @@ export type Day = {
   note?: string;
 };
 export type Stage = { name: string; unit: string; days: Day[] };
-export type Flow = { cartonSize: number; stages: Stage[]; fees: Charge[] };
+export type Flow = { cartonSize: number; stages: Stage[]; fees: Charge[]; manualPerPack?: number };
 export const feeNames = ['Admin', 'Devaluasi', 'EMKL'];
 export const feeIndex = (name: string) =>
   feeNames.findIndex((f) => f.toLowerCase() === name.trim().toLowerCase());
@@ -35,7 +35,8 @@ export function calculate(flow: Flow) {
       const net = clean(day.output - day.loss);
       return { ...day, transfer, cost, net, rate: net > 0 ? cost / net : 0 };
     });
-    const total = (field: 'output' | 'loss' | 'cost' | 'net') => days.reduce((a, d) => a + d[field], 0);
+    const total = (field: 'output' | 'loss' | 'cost' | 'net') =>
+      days.reduce((a, d) => a + d[field], 0);
     const net = total('net'),
       cost = total('cost');
     rate = net > 0 ? cost / net : 0;
@@ -61,7 +62,7 @@ export function calculate(flow: Flow) {
     ...c,
     qty: c.unit === 'karton' ? packs / flow.cartonSize : packs,
   }));
-  const costs: Charge[] = packing?.days.length
+  const automaticCosts: Charge[] = packing?.days.length
     ? [
         {
           name: 'HPP Final Packing',
@@ -74,9 +75,36 @@ export function calculate(flow: Flow) {
         ...fees,
       ]
     : [];
-  const total = (packing?.cost ?? 0) + value(fees);
-  const perPack = packs > 0 ? total / packs : 0;
-  return { stages, packs, fees, costs, total, perPack, perCarton: perPack * flow.cartonSize };
+  const automaticTotal = (packing?.cost ?? 0) + value(fees);
+  const automaticPerPack = packs > 0 ? automaticTotal / packs : 0;
+  const manual = flow.manualPerPack;
+  const perPack = manual ?? automaticPerPack;
+  const total = manual == null ? automaticTotal : manual * packs;
+  // A manual price already includes all final fees. Keep their breakdown in flow.fees.
+  const costs: Charge[] =
+    manual != null && automaticCosts.length
+      ? [
+          {
+            name: 'HPP Final Manual',
+            date: automaticCosts[0].date,
+            source: 'Manual',
+            unit: 'pack',
+            qty: packs,
+            price: manual,
+          },
+        ]
+      : automaticCosts;
+  return {
+    stages,
+    packs,
+    fees,
+    costs,
+    automaticTotal,
+    automaticPerPack,
+    total,
+    perPack,
+    perCarton: perPack * flow.cartonSize,
+  };
 }
 function incomplete(c: Charge) {
   return (
@@ -112,9 +140,26 @@ export function flowIssue(flow: Flow) {
     }
   }
   if (
-    fees.length !== 3 ||
-    fees.some((c, i) => feeIndex(c.name) !== i || !['pack', 'karton'].includes(c.unit) || incomplete(c))
+    fees.length < feeNames.length ||
+    fees.some(
+      (c, i) =>
+        i < feeNames.length &&
+        (feeIndex(c.name) !== i || !['pack', 'karton'].includes(c.unit) || incomplete(c)),
+    )
   )
     return 'Periksa biaya akhir Admin, Devaluasi dan EMKL';
+  const names = new Set(feeNames.map((n) => n.toLowerCase()));
+  for (const c of fees.slice(feeNames.length)) {
+    const key = c.name.trim().toLowerCase();
+    if (incomplete(c) || !['pack', 'karton'].includes(c.unit))
+      return 'Lengkapi nama, tanggal dan tarif biaya tambahan';
+    if (names.has(key)) return 'Nama biaya akhir ganda · ' + c.name;
+    names.add(key);
+  }
+  if (
+    flow.manualPerPack != null &&
+    (!Number.isFinite(flow.manualPerPack) || flow.manualPerPack <= 0)
+  )
+    return 'Isi HPP manual per pack lebih dari nol';
   return '';
 }
