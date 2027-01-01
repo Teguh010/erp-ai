@@ -18,7 +18,12 @@ export type Day = {
   costs: Charge[];
   note?: string;
 };
-export type Stage = { name: string; unit: string; days: Day[] };
+export type Stage = {
+  name: string;
+  unit: string;
+  days: Day[];
+  manual?: { net: number; rate: number; used: number };
+};
 export type Flow = { cartonSize: number; stages: Stage[]; fees: Charge[]; manualPerPack?: number };
 export const feeNames = ['Admin', 'Devaluasi', 'EMKL'];
 export const feeIndex = (name: string) =>
@@ -37,15 +42,23 @@ export function calculate(flow: Flow) {
     });
     const total = (field: 'output' | 'loss' | 'cost' | 'net') =>
       days.reduce((a, d) => a + d[field], 0);
-    const net = total('net'),
-      cost = total('cost');
-    rate = net > 0 ? cost / net : 0;
-    const used = flow.stages[i + 1]?.days.reduce((a, d) => a + d.used, 0) ?? 0;
+    const dailyNet = total('net');
+    const dailyCost = total('cost');
+    const dailyRate = dailyNet > 0 ? dailyCost / dailyNet : 0;
+    const net = stage.manual?.net ?? dailyNet;
+    rate = stage.manual?.rate ?? dailyRate;
+    // A manual stage price includes the previous input. Do not add it again.
+    const cost = stage.manual ? net * rate : dailyCost;
+    const next = flow.stages[i + 1];
+    const used = next?.manual?.used ?? next?.days.reduce((a, d) => a + d.used, 0) ?? 0;
     const left = clean(net - used);
     return {
       ...stage,
       days,
       inputPrice,
+      dailyNet,
+      dailyCost,
+      dailyRate,
       cost,
       net,
       output: total('output'),
@@ -62,19 +75,20 @@ export function calculate(flow: Flow) {
     ...c,
     qty: c.unit === 'karton' ? packs / flow.cartonSize : packs,
   }));
-  const automaticCosts: Charge[] = packing?.days.length
-    ? [
-        {
-          name: 'HPP Final Packing',
-          date: packing.days[packing.days.length - 1].date,
-          source: 'Akumulasi tahap',
-          qty: packs,
-          unit: 'pack',
-          price: packing?.rate ?? 0,
-        },
-        ...fees,
-      ]
-    : [];
+  const automaticCosts: Charge[] =
+    packing && (packing.manual || packing.days.length)
+      ? [
+          {
+            name: 'HPP Final Packing',
+            date: packing.days.at(-1)?.date ?? fees[0]?.date ?? '',
+            source: packing.manual ? 'Packing manual' : 'Akumulasi tahap',
+            qty: packs,
+            unit: 'pack',
+            price: packing?.rate ?? 0,
+          },
+          ...fees,
+        ]
+      : [];
   const automaticTotal = (packing?.cost ?? 0) + value(fees);
   const automaticPerPack = packs > 0 ? automaticTotal / packs : 0;
   const manual = flow.manualPerPack;
@@ -123,8 +137,17 @@ export function flowIssue(flow: Flow) {
     const last = i === stages.length - 1;
     if (!s.name.trim() || !s.unit.trim()) return 'Lengkapi nama dan satuan tahap';
     if (last && (s.unit !== 'pack' || s.name !== 'Packing')) return 'Tahap terakhir harus Packing';
-    if (!s.days.length) return 'Tambah HPP harian ' + s.name;
+
     if (s.left < 0) return 'Pemakaian melebihi hasil bersih ' + s.name;
+    if (s.manual) {
+      if (!(s.net > 0 && s.rate > 0 && Number.isFinite(s.cost)))
+        return 'Lengkapi hasil bersih dan HPP manual ' + s.name;
+      if (last && !Number.isSafeInteger(s.net)) return 'Hasil packing harus dalam pack utuh';
+      if (i ? !(s.manual.used > 0) : s.manual.used !== 0)
+        return 'Periksa pemakaian tahap sebelumnya di ' + s.name;
+      continue;
+    }
+    if (!s.days.length) return 'Tambah HPP harian atau pilih manual di ' + s.name;
     if (!Number.isFinite(s.rate) || s.cost <= 0 || s.net <= 0)
       return 'Periksa hasil dan biaya ' + s.name;
     for (const d of s.days) {

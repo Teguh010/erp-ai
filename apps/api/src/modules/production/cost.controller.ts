@@ -71,7 +71,13 @@ class CostDay {
   @Type(() => Component)
   costs: Component[];
 }
+class ManualStage {
+  @IsNumber() @Min(0) @Max(1e13) net: number;
+  @IsNumber() @Min(0) @Max(1e12) rate: number;
+  @IsNumber() @Min(0) @Max(1e13) used: number;
+}
 class CostStage {
+  @IsOptional() @IsObject() @ValidateNested() @Type(() => ManualStage) manual?: ManualStage;
   @IsString() @MaxLength(150) name: string;
   @IsString() @MaxLength(50) unit: string;
   @IsArray() @ArrayMaxSize(1000) @ValidateNested({ each: true }) @Type(() => CostDay) days: CostDay[];

@@ -180,6 +180,28 @@ export function detail(item: Item) {
           'Susut ' + fmt(day.loss),
         ]);
       }
+      if (stage.manual) {
+        if (stage.days.length)
+          rows.push([
+            'HPP otomatis ' + stage.name,
+            '',
+            stage.dailyNet,
+            stage.unit,
+            stage.dailyRate,
+            stage.dailyCost,
+            'Pembanding harian',
+          ]);
+        if (i)
+          rows.push([
+            stages[i - 1].name,
+            '',
+            stage.manual.used,
+            stages[i - 1].unit,
+            stage.inputPrice,
+            stage.manual.used * stage.inputPrice,
+            'Sudah termasuk dalam HPP manual',
+          ]);
+      }
       rows.push([
         'HPP Final ' + stage.name,
         '',
@@ -187,7 +209,7 @@ export function detail(item: Item) {
         stage.unit,
         stage.rate,
         stage.cost,
-        'Bruto ' + fmt(stage.output) + ' · Susut ' + fmt(stage.loss),
+        stage.manual ? 'Manual' : 'Bruto ' + fmt(stage.output) + ' · Susut ' + fmt(stage.loss),
       ]);
       if (i < stages.length - 1)
         rows.push([

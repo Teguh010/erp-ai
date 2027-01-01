@@ -35,6 +35,13 @@ const blank = (date: string, activity: string): Day => ({
   used: 0,
   costs: [],
 });
+function resetUsage(stage: Stage): Stage {
+  return {
+    ...stage,
+    manual: stage.manual ? { ...stage.manual, used: 0 } : undefined,
+    days: stage.days.map((d) => ({ ...d, used: 0 })),
+  };
+}
 function Quantity({
   value,
   label,
@@ -141,17 +148,14 @@ export default function StageEditor({
     const name = prompt('Nama tahap produksi, misalnya Kerupuk Mentah');
     if (!name?.trim()) return;
     if (
-      flow.stages[at].days.some((d) => d.used) &&
+      (flow.stages[at].manual?.used || flow.stages[at].days.some((d) => d.used)) &&
       !confirm(
         'Hubungan tahap berubah. Isi ulang jumlah pemakaian pada ' + flow.stages[at].name + '?',
       )
     )
       return;
     const next = flow.stages.slice();
-    next[at] = {
-      ...next[at],
-      days: next[at].days.map((d) => ({ ...d, used: 0 })),
-    };
+    next[at] = resetUsage(next[at]);
     next.splice(at, 0, { name: name.trim(), unit: 'kg', days: [] });
     change({ ...flow, stages: next });
     open(at);
@@ -166,10 +170,7 @@ export default function StageEditor({
     )
       return;
     const next = flow.stages.filter((_, i) => i !== index);
-    next[index] = {
-      ...next[index],
-      days: next[index].days.map((d) => ({ ...d, used: 0 })),
-    };
+    next[index] = resetUsage(next[index]);
     change({ ...flow, stages: next });
     open(index);
   }
@@ -448,16 +449,20 @@ export default function StageEditor({
         {[...stages.map((s) => s.name), 'HPP Final Produk'].map((name, i) => {
           const t = stages[i];
           const status = t
-            ? !t.days.length
-              ? 'Belum diisi'
-              : t.left < 0 ||
-                  t.net <= 0 ||
-                  t.cost <= 0 ||
-                  t.days.some((d) =>
-                    d.costs.some((c) => !c.price || c.source.startsWith('Periksa')),
-                  )
-                ? 'Periksa data'
-                : fmt(t.net) + ' ' + t.unit
+            ? t.manual
+              ? t.net > 0 && t.rate > 0 && t.left >= 0 && (!i || t.manual.used > 0)
+                ? 'Manual · ' + fmt(t.net) + ' ' + t.unit
+                : 'Lengkapi manual'
+              : !t.days.length
+                ? 'Belum diisi'
+                : t.left < 0 ||
+                    t.net <= 0 ||
+                    t.cost <= 0 ||
+                    t.days.some((d) =>
+                      d.costs.some((c) => !c.price || c.source.startsWith('Periksa')),
+                    )
+                  ? 'Periksa data'
+                  : fmt(t.net) + ' ' + t.unit
             : issue
               ? 'Belum lengkap'
               : 'Lengkap';
@@ -612,6 +617,86 @@ export default function StageEditor({
               </div>
             </details>
           )}
+          <section className={css.finish}>
+            <h2>Metode HPP Final · {stage.name}</h2>
+            <div className={css.bar}>
+              {locked ? (
+                <b>{stage.manual ? 'Manual' : 'Otomatis'}</b>
+              ) : (
+                <>
+                  <button
+                    aria-pressed={!stage.manual}
+                    className={!stage.manual ? css.primary : ''}
+                    onClick={() => patch({ manual: undefined })}
+                  >
+                    Otomatis
+                  </button>
+                  <button
+                    aria-pressed={!!stage.manual}
+                    className={stage.manual ? css.primary : ''}
+                    onClick={() => {
+                      if (!stage.manual)
+                        patch({
+                          manual: {
+                            net: summary.dailyNet,
+                            rate: 0,
+                            used: prev?.used || prev?.net || 0,
+                          },
+                        });
+                    }}
+                  >
+                    Manual
+                  </button>
+                </>
+              )}
+              {stage.manual &&
+                (['net', 'rate', 'used'] as const).map((field) => {
+                  if (field === 'used' && !prev) return null;
+                  const label =
+                    field === 'net'
+                      ? 'Hasil bersih (' + stage.unit + ')'
+                      : field === 'rate'
+                        ? 'HPP manual (Rp / ' + stage.unit + ')'
+                        : prev.name + ' dipakai (' + prev.unit + ')';
+                  const values = stage.manual!;
+                  return (
+                    <label key={field}>
+                      {label}
+                      <Quantity
+                        label={label}
+                        locked={locked}
+                        value={values[field]}
+                        onChange={(value) => patch({ manual: { ...values, [field]: value } })}
+                      />
+                    </label>
+                  );
+                })}
+            </div>
+            {stage.manual ? (
+              <>
+                <p>
+                  HPP manual mencakup seluruh biaya sampai tahap ini. Catatan harian hanya menjadi
+                  pembanding.
+                  {prev
+                    ? ' Periksa jumlah yang dipakai untuk menghitung sisa tahap sebelumnya.'
+                    : ''}
+                </p>
+                {summary.dailyNet > 0 && (
+                  <div className={css.summaryLine}>
+                    <span>
+                      Otomatis / {stage.unit} <b>{money(summary.dailyRate)}</b>
+                    </span>
+                    <span>
+                      Selisih / {stage.unit}{' '}
+                      <b>{summary.rate > 0 ? money(summary.rate - summary.dailyRate) : '—'}</b>
+                    </span>
+                  </div>
+                )}
+              </>
+            ) : (
+              <p>HPP dihitung dari biaya dan hasil bersih seluruh catatan harian.</p>
+            )}
+          </section>
           {prev && (
             <div className={css.summaryLine}>
               <b>Dari {prev.name}</b>
@@ -653,7 +738,10 @@ export default function StageEditor({
             ))}
           </div>
           <div className={css.bar}>
-            <h2>HPP Harian · {stage.name}</h2>
+            <h2>
+              HPP Harian · {stage.name}
+              {stage.manual ? ' (opsional)' : ''}
+            </h2>
             {!locked && (
               <button className={css.primary} onClick={() => editEntry(stage.days.length)}>
                 + Tambah HPP Harian
@@ -661,7 +749,11 @@ export default function StageEditor({
             )}
           </div>
           {!stage.days.length ? (
-            <p>Belum ada catatan harian. Tambahkan tanggal, keterangan, hasil dan biaya.</p>
+            <p>
+              {stage.manual
+                ? 'Tahap manual dapat disimpan tanpa laporan harian.'
+                : 'Belum ada catatan harian. Tambahkan tanggal, keterangan, hasil dan biaya.'}
+            </p>
           ) : (
             <div className="overflow-auto">
               <table>
@@ -758,10 +850,10 @@ export default function StageEditor({
                 </tbody>
                 <tfoot>
                   <tr>
-                    <td colSpan={2}>Total</td>
-                    <td>{fmt(summary.net)}</td>
-                    <td>{money(summary.cost)}</td>
-                    <td>{money(summary.rate)}</td>
+                    <td colSpan={2}>Total harian</td>
+                    <td>{fmt(summary.dailyNet)}</td>
+                    <td>{money(summary.dailyCost)}</td>
+                    <td>{money(summary.dailyRate)}</td>
                     <td />
                   </tr>
                 </tfoot>
@@ -775,14 +867,17 @@ export default function StageEditor({
                 ? money(summary.rate) + ' / ' + stage.unit
                 : 'Belum ada hasil bersih'}
             </strong>
-            <p>
-              {money(summary.cost)} ÷ {fmt(summary.net)} {stage.unit} bersih · Bruto{' '}
-              {fmt(summary.output)} · Susut {fmt(summary.loss)} {stage.unit}
-            </p>
-            <p>
-              HPP per satuan = total biaya seluruh hari ÷ total hasil bersih. Susut normal
-              dibebankan ke hasil bersih.
-            </p>
+            {stage.manual ? (
+              <p>
+                Manual · {fmt(summary.net)} {stage.unit} × {money(summary.rate)} ={' '}
+                {money(summary.cost)}
+              </p>
+            ) : (
+              <p>
+                {money(summary.cost)} ÷ {fmt(summary.net)} {stage.unit} bersih · Bruto{' '}
+                {fmt(summary.output)} · Susut {fmt(summary.loss)} {stage.unit}
+              </p>
+            )}
             {!packing && (
               <div className={css.summaryLine}>
                 <span>

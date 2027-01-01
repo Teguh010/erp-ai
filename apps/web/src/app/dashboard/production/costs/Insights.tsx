@@ -15,6 +15,10 @@ export function composition({ stages, fees }: ReturnType<typeof calculate>) {
   let share = 1;
   for (let i = stages.length - 1; i >= 0; i--) {
     const stage = stages[i];
+    if (stage.manual) {
+      add(stage.name + ' (manual)', share * stage.cost);
+      break;
+    }
     for (const day of stage.days)
       for (const c of day.costs)
         add(groups[c.group as keyof typeof groups] ?? groups.other, share * c.qty * c.price);

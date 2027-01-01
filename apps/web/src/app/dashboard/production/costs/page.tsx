@@ -639,7 +639,7 @@ export default function Page() {
                 </thead>
                 <tbody>
                   {matches.map(({ line, n }) => {
-                    const recorded = line.flow?.stages.filter((t) => t.days.length).length;
+                    const recorded = line.flow?.stages.filter((t) => t.manual ? t.manual.net > 0 && t.manual.rate > 0 : t.days.length).length;
                     const subtotal = sum([line]),
                       issue = pending(line);
                     return (

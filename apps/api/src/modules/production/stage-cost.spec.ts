@@ -126,3 +126,65 @@ it('does not bypass required costs or allow duplicate fees with a manual final p
   flow.fees[2].price = 0;
   expect(flowIssue(flow)).toMatch(/EMKL/);
 });
+
+it('carries a manual rate into automatic days and restores the daily comparison', () => {
+  const flow = demoFlow();
+  const original = calculate(flow);
+  flow.stages[0].manual = { net: 450, rate: 11000, used: 0 };
+  const result = calculate(flow);
+  expect(flowIssue(flow)).toBe('');
+  expect(result.stages[0]).toMatchObject({
+    net: 450,
+    rate: 11000,
+    cost: 4950000,
+    balance: 550000,
+    left: 50,
+    dailyNet: 440,
+    dailyRate: original.stages[0].rate,
+  });
+  expect(result.stages[1].cost).toBe(400 * 11000 + 1450000);
+  delete flow.stages[0].manual;
+  expect(calculate(flow)).toEqual(original);
+});
+
+it('finalizes manual stages without daily rows and includes packing and fees once', () => {
+  const flow = demoFlow();
+  flow.stages = [
+    { name: 'Goreng', unit: 'kg', days: [], manual: { net: 535, rate: 11000, used: 0 } },
+    { name: 'Packing', unit: 'pack', days: [], manual: { net: 2000, rate: 3500, used: 500 } },
+  ];
+  const po = {
+    payload: {
+      lines: [{ description: 'Tempe', shipped: 100, carton: { price: 9500, packs: 20 } }],
+    },
+  } as unknown as CustomerPO;
+  const item = {
+    name: 'Tempe',
+    unit: 'pack',
+    invoice: 19000000,
+    internal: false,
+    packs: 0,
+    costs: calculate(demoFlow()).costs,
+    flow,
+  };
+  const check = () =>
+    validateCosts(po, { items: [item], revision: 0, version: 1, poRevision: 1, action: 'final' });
+  check();
+  expect(item.packs).toBe(2000);
+  expect(item.costs.reduce((sum, c) => sum + c.qty * c.price, 0)).toBe(11000000);
+  expect(calculate(flow).stages[0].left).toBe(35);
+  flow.manualPerPack = 6000;
+  check();
+  expect(item.costs[0].price).toBe(6000);
+  const pack = flow.stages[1].manual!;
+  pack.used = 536;
+  expect(check).toThrow(/pemakaian/);
+  pack.used = 0;
+  expect(check).toThrow(/pemakaian/);
+  pack.used = 500;
+  pack.net = 1.2;
+  expect(check).toThrow(/utuh/);
+  pack.net = 2000;
+  pack.rate = 0;
+  expect(check).toThrow(/manual/);
+});
